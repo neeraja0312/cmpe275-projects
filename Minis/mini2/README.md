@@ -1,0 +1,63 @@
+# Mini 2: Peer-to-peer distributed shared memory
+
+C++ library giving service processes an OpenSHMEM-compatible symmetric heap
+they can read, write and run atomics on across hosts, with no central server.
+The assignment is in [mini2-dist-memory.md](mini2-dist-memory.md). The full
+plan (interpretation, decisions, division of work, experiments, schedule) is in
+[PLAN.md](PLAN.md).
+
+- `work/`: source, tests, benchmarks, apps (the part that gets zipped for submission)
+- `handoff/`: handoff template, change log for the frozen contract, time log
+- `report/`, `poster/`: report and the one-slide poster
+
+**Status:** skeleton only. No code yet. Update this line as parts land.
+
+## Team and ownership
+
+| Person | Part | Handoff |
+|---|---|---|
+| Neeraja (Mac) | Core, API, loopback fabric, config-table app | H1 `handoff/HANDOFF-core.md` |
+| Mac teammate | TCP transport, failure detection, rate-limiter app | H2 `handoff/HANDOFF-transport.md` |
+| Windows teammate | gRPC backend, benchmarks, baselines, rules table, work-claim app | H3/H4 `handoff/HANDOFF-eval.md` |
+
+Work packages and hours are in PLAN.md section 6. Log your own hours in
+[handoff/CONTRIBUTIONS.md](handoff/CONTRIBUTIONS.md).
+
+## Working rules
+
+- Work on the `mini2-handoff` branch. Commit small, with messages in the style
+  of mini1 ("Add ...", "Fix ...", "Update ...").
+- Only edit files in your own area. The shared contract (`work/include/shmem.h`,
+  `work/include/pgasnet/pgx.h`, `work/src/transport.h`) is frozen after
+  Tue Dec 1 noon. Changes need all three of us and a line in
+  `handoff/CHANGELOG-contract.md`.
+- Raw benchmark CSVs go in `work/data/` and are tracked (the repo-wide `*.csv`
+  ignore is overridden for this folder).
+- No build outputs and no third-party libraries in git.
+
+## Setup
+
+macOS (Apple's clang is not allowed, use Homebrew LLVM):
+
+```bash
+brew install cmake llvm
+brew install grpc protobuf     # only for the optional gRPC backend
+brew install iperf3            # network baselines, measurement only
+```
+
+Windows: WSL2 (Ubuntu) with mirrored networking, then
+`sudo apt install build-essential clang cmake iperf3`. See PLAN.md section 10.
+
+Build and run instructions will be added here when the first code lands.
+
+## Checklist
+
+- [ ] Contract headers drafted and frozen (N1)
+- [ ] H1 core handoff accepted
+- [ ] H2 transport handoff accepted
+- [ ] H3 eval-kit handoff accepted (H4 gRPC if kept)
+- [ ] Router session A (3 PEs across the three laptops)
+- [ ] Router session B (benchmarks)
+- [ ] Rules table, OCE table, claims ledger, `citations.md`
+- [ ] Report, poster, demo
+- [ ] `INSTALL.md` verified on a clean machine, zip built and uploaded to Canvas

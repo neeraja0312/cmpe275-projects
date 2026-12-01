@@ -37,3 +37,7 @@ results/
 
 # Instructor course material (kept local only)
 Minis/parser/
+
+# Mini 2: raw benchmark results are tracked (override the *.csv rule above)
+!Minis/mini2/work/data/
+!Minis/mini2/work/data/**/*.csv
