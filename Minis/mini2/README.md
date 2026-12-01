@@ -10,7 +10,7 @@ plan (interpretation, decisions, division of work, experiments, schedule) is in
 - `handoff/`: handoff template, change log for the frozen contract, time log
 - `report/`, `poster/`: report and the one-slide poster
 
-**Status:** skeleton only. No code yet. Update this line as parts land.
+**Status:** core (N1 to N9) done and tested on loopback, handoff `handoff/HANDOFF-core.md` awaiting acceptance. No network transport yet.
 
 ## Team and ownership
 
@@ -48,11 +48,23 @@ brew install iperf3            # network baselines, measurement only
 Windows: WSL2 (Ubuntu) with mirrored networking, then
 `sudo apt install build-essential clang cmake iperf3`. See PLAN.md section 10.
 
-Build and run instructions will be added here when the first code lands.
+## Build
+
+From `Minis/mini2/work` (CMake 3.20+, clang 16+ or gcc 13+, not Apple's clang):
+
+```bash
+cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"
+cmake --build build -j
+./build/pgasnet_tests
+```
+
+Options: `-DPGASNET_SANITIZE=address|thread`, `-DPGASNET_TRACE=ON`, `-DPGASNET_WERROR=OFF`.
+Use a separate build folder for each. Details are in `handoff/HANDOFF-core.md`.
 
 ## Checklist
 
-- [ ] Contract headers drafted and frozen (N1)
+- [x] Contract headers drafted (N1)
+- [ ] Contract headers frozen (Tue Dec 1 noon)
 - [ ] H1 core handoff accepted
 - [ ] H2 transport handoff accepted
 - [ ] H3 eval-kit handoff accepted (H4 gRPC if kept)

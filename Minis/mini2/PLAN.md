@@ -79,12 +79,12 @@ Status: **[USER]** = chosen by the team lead. **[DEFAULT]** = my recommended def
   - It is the "transferring concepts" goal made concrete.
   - It lowers **cost of adoption** and **cost of sunset**: migrating to or from real OpenSHMEM is nearly free.
   - It lets us compile **the same test and benchmark source** against SOS (if built) for a fair baseline.
-- **Subset (verify exact names/signatures against the spec, v1.5):** `shmem_init`, `shmem_finalize`, `shmem_my_pe`, `shmem_n_pes`, `shmem_malloc`/`shmem_calloc`/`shmem_free`, `shmem_putmem`/`shmem_getmem` (+`_nbi`), typed `shmem_long_put/get/p/g` and int variants, `shmem_long_atomic_fetch_add`, `_compare_swap`, `_fetch`, `_set`, `shmem_fence`, `shmem_quiet`, `shmem_barrier_all`, `shmem_sync_all`, `shmem_long_wait_until`, `shmem_pe_accessible`, `shmem_addr_accessible`. Stretch: `shmem_set_lock`/`clear_lock`, `broadcast`, `reduce`.
+- **Subset (verify exact names/signatures against the spec, v1.5):** `shmem_init`, `shmem_finalize`, `shmem_my_pe`, `shmem_n_pes`, `shmem_malloc`/`shmem_calloc`/`shmem_free`, `shmem_putmem`/`shmem_getmem` (+`_nbi`), typed `shmem_long_put/get/p/g` and int variants, `shmem_long_atomic_fetch_add`, `_compare_swap`, `_fetch`, `_set`, `shmem_fence`, `shmem_quiet`, `shmem_barrier_all`, `shmem_sync_all`, `shmem_long_wait_until`, `shmem_pe_accessible`, `shmem_addr_accessible`, plus the older atomic names used in the OpenMPI man pages (`fadd`, `finc`, `cswap`, `swap`; decided by the team lead). Stretch: `shmem_set_lock`/`clear_lock`, `broadcast`, `reduce`.
 - **Extensions** (clearly separated by the `pgx_` prefix): remote procedures (D11), error handling (D10), coherent reads (D12).
 - **Deliberate deviations (documented in the report):** see §5.7.
 
 ### D6. Launch and discovery: static peer file and environment **[DEFAULT]**
-- **Choice:** `shmem_init()` reads `PGASNET_PEERS=<file>` (`rank host:port` lines) and `PGASNET_RANK`. Heap size from `SHMEM_SYMMETRIC_SIZE` (the name used by existing implementations; verify).
+- **Choice:** `shmem_init()` reads `PGASNET_PEERS=<file>` (`rank host:port` lines) and `PGASNET_RANK`. Heap size from `SHMEM_SYMMETRIC_SIZE` (the OpenMPI man pages the assignment links use other names, `SMA_SYMMETRIC_SIZE` and `SHMEM_SYMMETRIC_HEAP_SIZE`; we keep the single 1.5-style name).
 - **Why:** real OpenSHMEM needs a launcher (PMI/`oshrun`), which would be an external dependency and a coordination point. A static file keeps **no single point of failure** and no extra footprint. Gossip discovery is a documented stretch.
 
 ### D7. Memory model: symmetric heap only, offsets on the wire **[DEFAULT]**
@@ -215,18 +215,25 @@ Core builds with only a C++17 compiler and CMake. `-DPGASNET_WITH_GRPC=ON` pulls
 ### 4.1 Internal Transport interface (frozen on Day 1)
 
 ```cpp
+// Initiator side, implemented by each backend. Target side (OpHandler) is implemented by the core.
 class Transport {
-  virtual Status Connect(const PeerList&);                 // handshake & verification
-  virtual Status Put(int pe, uint64_t off, const void*, size_t, bool blocking);
-  virtual Status Get(int pe, uint64_t off, void*, size_t);
-  virtual Status Atomic(int pe, AtomicOp, uint64_t off, int64_t a, int64_t b, int64_t* old);
-  virtual Status Call(int pe, uint32_t handler, const void* in, size_t, void* out, size_t cap, size_t* outlen);
-  virtual Status Quiet();                                   // wait for outstanding puts
-  virtual Status SignalBarrier(int pe, uint64_t epoch, int round);
-  virtual bool   PeerAlive(int pe);
-  virtual void   Shutdown();
+  virtual Err Put(int pe, uint64_t off, const void*, size_t, bool blocking);
+  virtual Err Get(int pe, uint64_t off, void*, size_t);
+  virtual Err Atomic(int pe, AtomicOp, uint64_t off, uint32_t width, int64_t a, int64_t b, int64_t* old);
+  virtual Err Call(int pe, uint32_t id, const void* in, size_t, void* out, size_t cap, size_t* outlen);
+  virtual Err SignalBarrier(int pe, uint64_t epoch, int round);
+  virtual Err Quiet();                      // wait for outstanding puts
+  virtual bool PeerAlive(int pe);           // non-blocking
+  virtual void Shutdown();
 };
+class OpHandler {                           // called by transports when a request arrives
+  virtual Err ApplyPut / ApplyGet / ApplyAtomic / ApplyCall;
+  virtual void OnBarrierSignal(int from, uint64_t epoch, int round);
+  virtual void* HeapSlice(uint64_t off, size_t n, Err* err);   // zero-copy bulk access
+};
+Config ConfigFromEnv(Err*);  std::unique_ptr<Transport> MakeTransport(const Config&, OpHandler*, Err*);  // M4
 ```
+The authoritative version, with the full contract comments, is `work/src/transport.h`.
 A **loopback fake transport** (in-process) is written first so Core, tests and benchmarks can progress before any network code works.
 
 ---
