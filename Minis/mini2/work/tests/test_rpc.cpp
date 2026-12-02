@@ -113,3 +113,17 @@ TEST(rpc_not_available_before_init) {
   CHECK(pgx_register_handler(1, Sum, nullptr) == PGX_ERR_NOT_INIT);
   CHECK(pgx_call(0, 1, nullptr, 0, nullptr, 0, nullptr) == PGX_ERR_NOT_INIT);
 }
+
+// Functions that return an error code never abort, even in the default abort mode (D10).
+TEST(rpc_and_seqlock_errors_never_abort) {
+  RunLoopback(1, {}, [](int, LoopbackControl&) {
+    pgx_set_error_mode(PGX_ERRMODE_ABORT);
+    CHECK(pgx_call(0, 99, nullptr, 0, nullptr, 0, nullptr) == PGX_ERR_NO_HANDLER);
+    CHECK(pgx_register_handler(1, nullptr, nullptr) == PGX_ERR_ARG);
+    int on_stack = 0;
+    long buf[2];
+    CHECK(pgx_seq_read(0, &on_stack, buf, sizeof buf) == PGX_ERR_BOUNDS);
+    CHECK_ERR(PGX_ERR_BOUNDS);
+    pgx_set_error_mode(PGX_ERRMODE_RETURN);
+  });
+}

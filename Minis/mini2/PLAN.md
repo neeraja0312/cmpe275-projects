@@ -100,7 +100,7 @@ Decentralized, ⌈log₂N⌉ rounds, no coordinator (Hensgen, Finkel, Manber 198
 
 ### D10. Errors and failure handling **[DEFAULT]**
 - The spec has essentially no error returns and aborts on failure. A **service library cannot abort the host process** when a peer dies.
-- **Choice:** two modes: `abort` (spec-like, default for compatibility) and `return` (`pgx_set_error_mode`). In return mode, operations set a thread-local `pgx_errno()` (`PGX_ERR_PE_UNREACHABLE`, `TIMEOUT`, `BOUNDS`, ...). All blocking waits have deadlines. Heartbeats detect dead peers. Barrier returns an error instead of hanging.
+- **Choice:** two modes: `abort` (spec-like, default for compatibility) and `return` (`pgx_set_error_mode`). The mode applies to the `shmem_*` calls; functions that return a `pgx_err` (`pgx_call`, `pgx_register_handler`, `pgx_seq_*`) never abort. In return mode, operations set a thread-local `pgx_errno()` (`PGX_ERR_PE_UNREACHABLE`, `TIMEOUT`, `BOUNDS`, ...). All blocking waits have deadlines. Heartbeats detect dead peers. Barrier returns an error instead of hanging.
 - **Limit (stated in report):** no replication, so data on a dead PE is lost.
 
 ### D11. Remote procedures: small extension **[USER]**

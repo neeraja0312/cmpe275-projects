@@ -147,3 +147,70 @@ TEST(sync_barrier_times_out_when_a_peer_never_arrives) {
     }
   });
 }
+
+// ---- Delayed non-blocking puts: the loopback holds them until something orders them, so these tests
+// ---- can actually tell quiet, barrier_all, sync_all and a later blocking put apart.
+
+TEST(sync_nbi_put_is_invisible_until_quiet) {
+  LoopbackOptions opts;
+  opts.delay_nbi_puts = true;
+  std::atomic<int> step{0};
+  RunLoopback(2, opts, [&](int pe, LoopbackControl&) {
+    long* x = static_cast<long*>(shmem_malloc(sizeof(long)));
+    if (pe == 0) {
+      shmem_long_put_nbi(x, new long(42), 1, 1);  // leaked on purpose: the source must not be needed after the call
+      step = 1;
+      while (step.load() < 2) std::this_thread::yield();
+      shmem_quiet();
+      step = 3;
+    } else {
+      while (step.load() < 1) std::this_thread::yield();
+      CHECK(shmem_long_g(x, 1) == 0);  // issued, but not applied yet
+      step = 2;
+      while (step.load() < 3) std::this_thread::yield();
+      CHECK(shmem_long_g(x, 1) == 42);  // quiet applied it
+    }
+  });
+}
+
+// With 4 PEs PE 0 signals PE 1 and PE 2 during a barrier but never PE 3. A signal is ordered after earlier
+// puts to the same PE, so sync_all (no quiet) leaves a put to PE 3 outstanding, and barrier_all (quiet first)
+// completes it.
+TEST(sync_barrier_all_completes_nbi_puts_but_sync_all_does_not) {
+  LoopbackOptions opts;
+  opts.delay_nbi_puts = true;
+  std::atomic<int> checked{0};
+  RunLoopback(4, opts, [&](int pe, LoopbackControl&) {
+    long* x = static_cast<long*>(shmem_malloc(sizeof(long)));
+    long one = 1;
+    if (pe == 0) shmem_long_put_nbi(x, &one, 1, 3);
+    shmem_sync_all();  // synchronizes, but does not complete outstanding puts
+    if (pe == 3) {
+      CHECK(shmem_long_g(x, 3) == 0);
+      checked = 1;
+    } else if (pe == 0) {
+      while (!checked.load()) std::this_thread::yield();
+    }
+    shmem_barrier_all();  // quiet + barrier: now the put is applied
+    if (pe == 3) CHECK(shmem_long_g(x, 3) == 1);
+  });
+}
+
+TEST(sync_blocking_put_is_ordered_after_earlier_nbi_puts_to_the_same_pe) {
+  LoopbackOptions opts;
+  opts.delay_nbi_puts = true;
+  RunLoopback(2, opts, [](int pe, LoopbackControl&) {
+    long* data = static_cast<long*>(shmem_malloc(64 * sizeof(long)));
+    long* flag = static_cast<long*>(shmem_malloc(sizeof(long)));
+    if (pe == 0) {
+      long msg[64];
+      for (long& w : msg) w = 9;
+      shmem_putmem_nbi(data, msg, sizeof msg, 1);
+      shmem_fence();  // free: the transport keeps requests to one PE in order
+      shmem_long_p(flag, 1, 1);
+    } else {
+      shmem_long_wait_until(flag, SHMEM_CMP_EQ, 1);
+      CHECK(shmem_long_g(&data[0], 1) == 9 && shmem_long_g(&data[63], 1) == 9);
+    }
+  });
+}

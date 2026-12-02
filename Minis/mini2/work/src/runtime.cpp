@@ -1,11 +1,11 @@
 #include "runtime.h"
 
 #include <sys/mman.h>
-#include <unistd.h>
 
 #include <cstring>
 #include <thread>
 
+#include "backoff.h"
 #include "shmem.h"  // SHMEM_CMP_* constants
 #include "trace.h"
 
@@ -15,13 +15,7 @@ namespace {
 std::atomic<Runtime*> g_runtime{nullptr};
 thread_local Runtime* t_runtime = nullptr;
 
-inline void CpuRelax() {
-#if defined(__x86_64__) || defined(__i386__)
-  __builtin_ia32_pause();
-#elif defined(__aarch64__)
-  asm volatile("yield" ::: "memory");
-#endif
-}
+constexpr size_t kHeapGranule = size_t{64} << 10;
 
 inline size_t RoundUp(size_t n, size_t a) { return (n + a - 1) & ~(a - 1); }
 inline bool Aligned(const void* p, size_t a) { return (reinterpret_cast<uintptr_t>(p) & (a - 1)) == 0; }
@@ -43,12 +37,12 @@ void LoadAtomic(void* dst, const void* src) {
 void CopyIn(void* dst, const void* src, size_t n) {
   if (n == 8 && Aligned(dst, 8)) StoreAtomic<uint64_t>(dst, src);
   else if (n == 4 && Aligned(dst, 4)) StoreAtomic<uint32_t>(dst, src);
-  else std::memcpy(dst, src, n);
+  else std::memmove(dst, src, n);  // a local put or get may overlap inside the heap
 }
 void CopyOut(void* dst, const void* src, size_t n) {
   if (n == 8 && Aligned(src, 8)) LoadAtomic<uint64_t>(dst, src);
   else if (n == 4 && Aligned(src, 4)) LoadAtomic<uint32_t>(dst, src);
-  else std::memcpy(dst, src, n);
+  else std::memmove(dst, src, n);
 }
 
 template <class T>
@@ -107,18 +101,17 @@ void Bind(Runtime* rt) { t_runtime = rt; }
 // ---------------------------------------------------------------------------------------------
 
 std::unique_ptr<Runtime> Runtime::Create(const Config& cfg, Err* err) {
-  Err dummy;
-  if (!err) err = &dummy;
-  const size_t page = static_cast<size_t>(sysconf(_SC_PAGESIZE));
   if (cfg.npes < 1 || cfg.rank < 0 || cfg.rank >= cfg.npes || cfg.heap_bytes == 0 || cfg.timeout_ms < 0) {
     *err = PGX_ERR_ARG;
     return nullptr;
   }
-  if (cfg.heap_bytes > SIZE_MAX - page) {
+  if (cfg.heap_bytes > SIZE_MAX - kHeapGranule) {
     *err = PGX_ERR_NOMEM;
     return nullptr;
   }
-  const size_t size = RoundUp(cfg.heap_bytes, page);
+  // Rounded to a fixed granule (a multiple of every page size in use), so all hosts agree on the
+  // heap size, and with it on what fits and what does not.
+  const size_t size = RoundUp(cfg.heap_bytes, kHeapGranule);
   int flags = MAP_PRIVATE | MAP_ANON;
 #ifdef MAP_NORESERVE
   flags |= MAP_NORESERVE;  // pages are committed on first touch only
@@ -145,7 +138,7 @@ Runtime::Runtime(const Config& cfg, char* base, size_t size)
 }
 
 Runtime::~Runtime() {
-  if (transport_) transport_->Shutdown();  // no thread may call into us after this
+  if (transport_ && !shut_down_) transport_->Shutdown();  // no thread may call into us after this
   transport_.reset();
   munmap(base_, size_);
 }
@@ -252,7 +245,8 @@ Err Runtime::Atomic(int pe, AtomicOp op, void* addr, uint32_t width, int64_t a, 
   if (off & (width - 1)) return PGX_ERR_ALIGN;  // checked here too, to fail before a network round trip
   if (pe == rank_) return ApplyAtomic(op, off, width, a, b, old);
   PGX_TRACE_SCOPE(kTraceAtomic, pe, width);
-  return transport_->Atomic(pe, op, off, width, a, b, old);
+  int64_t discard;  // the transport contract says `old` is never null
+  return transport_->Atomic(pe, op, off, width, a, b, old ? old : &discard);
 }
 
 Err Runtime::Call(int pe, uint32_t id, const void* in, size_t in_len, void* out, size_t out_cap,
@@ -302,11 +296,12 @@ Err Runtime::Barrier(bool quiet_first) {
   if (rounds_ == 0) return PGX_OK;
   PGX_TRACE_SCOPE(kTraceBarrier, -1, 0);
   const uint64_t epoch = ++epoch_;
+  const auto deadline = Deadline();  // one deadline for the whole barrier, not one per round
   for (int k = 0, d = 1; k < rounds_; ++k, d <<= 1) {
     const int to = (rank_ + d) % npes_;
     const int from = (rank_ - d + npes_) % npes_;  // d < npes_
     if (Err e = transport_->SignalBarrier(to, epoch, k)) return e;
-    if (Err e = WaitSlot(Slot(epoch, k, from), epoch, from)) return e;
+    if (Err e = WaitSlot(Slot(epoch, k, from), epoch, from, deadline)) return e;
   }
   return PGX_OK;
 }
@@ -320,12 +315,11 @@ void Runtime::OnBarrierSignal(int from, uint64_t epoch, int round) {
   }
 }
 
-Err Runtime::WaitSlot(std::atomic<uint64_t>& slot, uint64_t epoch, int from) {
+Err Runtime::WaitSlot(std::atomic<uint64_t>& slot, uint64_t epoch, int from, Clock::time_point deadline) {
   for (int i = 0; i < 2000; ++i) {  // fast path: lock-free spin
     if (slot.load(std::memory_order_acquire) == epoch) return PGX_OK;
     CpuRelax();
   }
-  const auto deadline = Deadline();
   waiters_.fetch_add(1, std::memory_order_seq_cst);
   Err result = PGX_OK;
   {
@@ -357,21 +351,20 @@ Err Runtime::WaitUntil(void* ivar, uint32_t width, int cmp, int64_t value) {
     const int64_t v = width == 8 ? static_cast<int64_t>(__atomic_load_n(static_cast<const int64_t*>(p), __ATOMIC_ACQUIRE))
                                  : static_cast<int64_t>(__atomic_load_n(static_cast<const int32_t*>(p), __ATOMIC_ACQUIRE));
     if (Compare(v, cmp, value)) return PGX_OK;
-    if (i < 256) {
-      CpuRelax();
-    } else if (i < 1024) {
-      std::this_thread::yield();
-    } else {  // long wait: sleep so a waiting PE does not burn a core
+    if (i >= 1024) {  // a long wait: from here on, check the deadline
       if (i == 1024) deadline = Deadline();
       if (Clock::now() >= deadline) return PGX_ERR_TIMEOUT;
-      std::this_thread::sleep_for(std::chrono::microseconds(50));
     }
+    Backoff(i);
   }
 }
 
 Err Runtime::Finalize() {
   Err e = Barrier(true);
-  if (transport_) transport_->Shutdown();
+  if (transport_ && !shut_down_) {
+    shut_down_ = true;
+    transport_->Shutdown();
+  }
   return e;
 }
 

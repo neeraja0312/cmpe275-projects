@@ -1,35 +1,13 @@
 // Public C API: thin wrappers over Runtime. All error handling lives in Report()/With().
-#include <atomic>
-#include <cstdio>
-#include <cstdlib>
-
-#include "runtime.h"
+#include "report.h"
 #include "shmem.h"
 
 using pgx::AtomicOp;
+using pgx::Report;
 using pgx::Runtime;
+using pgx::With;
 
 namespace {
-
-std::atomic<int> g_mode{PGX_ERRMODE_ABORT};
-thread_local pgx_err t_err = PGX_OK;
-
-// Records the outcome of this call; aborts on failure in the default (spec-like) mode.
-pgx_err Report(pgx_err e, const char* fn) {
-  t_err = e;
-  if (__builtin_expect(e != PGX_OK, 0) && g_mode.load(std::memory_order_relaxed) == PGX_ERRMODE_ABORT) {
-    std::fprintf(stderr, "pgasnet: %s failed: %s\n", fn, pgx_strerror(e));
-    std::abort();
-  }
-  return e;
-}
-
-// Runs f(runtime) if initialized, then reports its result.
-template <class F>
-pgx_err With(const char* fn, F&& f) {
-  Runtime* rt = pgx::Current();
-  return Report(rt ? f(*rt) : PGX_ERR_NOT_INIT, fn);
-}
 
 void PutBytes(void* dest, const void* src, size_t n, int pe, bool blocking, const char* fn) {
   With(fn, [&](Runtime& r) { return r.Put(pe, dest, src, n, blocking); });
@@ -52,10 +30,23 @@ void GetElems(void* dst, const void* src, size_t nelems, size_t esize, int pe, c
 }
 
 // Returns the old value (0 if the operation failed).
-int64_t Amo(AtomicOp op, void* addr, uint32_t width, int64_t a, int64_t b, int pe, const char* fn) {
+template <class T>
+T Amo(AtomicOp op, const void* addr, int64_t a, int64_t b, int pe, const char* fn) {
   int64_t old = 0;
-  With(fn, [&](Runtime& r) { return r.Atomic(pe, op, addr, width, a, b, &old); });
-  return old;
+  With(fn, [&](Runtime& r) { return r.Atomic(pe, op, const_cast<void*>(addr), sizeof(T), a, b, &old); });
+  return static_cast<T>(old);
+}
+
+// Queries that return a value: NOT_INIT gives `fallback`, success clears the last error.
+template <class R, class F>
+R Query(const char* fn, R fallback, F&& f) {
+  Runtime* rt = pgx::Current();
+  if (!rt) {
+    Report(PGX_ERR_NOT_INIT, fn);
+    return fallback;
+  }
+  Report(PGX_OK, fn);
+  return f(*rt);
 }
 
 }  // namespace
@@ -66,10 +57,10 @@ int64_t Amo(AtomicOp op, void* addr, uint32_t width, int64_t a, int64_t b, int p
 
 extern "C" {
 
-void pgx_set_error_mode(pgx_errmode mode) { g_mode.store(mode, std::memory_order_relaxed); }
-pgx_err pgx_errno(void) { return t_err; }
+void pgx_set_error_mode(pgx_errmode mode) { pgx::g_error_mode.store(mode, std::memory_order_relaxed); }
+pgx_err pgx_errno(void) { return pgx::g_last_error; }
 
-const char* pgx_strerror(pgx_err e) {
+const char* pgx_strerror(int e) {
   static const char* const kMsg[] = {
       "ok",
       "not initialized",
@@ -85,16 +76,16 @@ const char* pgx_strerror(pgx_err e) {
       "remote procedure output truncated",
       "protocol mismatch with peer",
   };
-  return static_cast<unsigned>(e) < sizeof kMsg / sizeof kMsg[0] ? kMsg[e] : "unknown error";
+  return e >= 0 && static_cast<size_t>(e) < sizeof kMsg / sizeof kMsg[0] ? kMsg[e] : "unknown error";
 }
 
 pgx_err pgx_register_handler(uint32_t id, pgx_handler_fn fn, void* ctx) {
-  return With(__func__, [&](Runtime& r) { return r.RegisterHandler(id, fn, ctx); });
+  return pgx::WithResult([&](Runtime& r) { return r.RegisterHandler(id, fn, ctx); });
 }
 
 pgx_err pgx_call(int pe, uint32_t id, const void* in, size_t in_len, void* out, size_t out_cap,
                  size_t* out_len) {
-  return With(__func__, [&](Runtime& r) { return r.Call(pe, id, in, in_len, out, out_cap, out_len); });
+  return pgx::WithResult([&](Runtime& r) { return r.Call(pe, id, in, in_len, out, out_cap, out_len); });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -142,27 +133,19 @@ void shmem_finalize(void) {
 }
 
 int shmem_my_pe(void) {
-  Runtime* rt = pgx::Current();
-  if (!rt) return Report(PGX_ERR_NOT_INIT, __func__), -1;
-  return rt->rank();
+  return Query(__func__, -1, [](Runtime& r) { return r.rank(); });
 }
 
 int shmem_n_pes(void) {
-  Runtime* rt = pgx::Current();
-  if (!rt) return Report(PGX_ERR_NOT_INIT, __func__), -1;
-  return rt->npes();
+  return Query(__func__, -1, [](Runtime& r) { return r.npes(); });
 }
 
 int shmem_pe_accessible(int pe) {
-  Runtime* rt = pgx::Current();
-  if (!rt) return Report(PGX_ERR_NOT_INIT, __func__), 0;
-  return rt->PeAccessible(pe);
+  return Query(__func__, 0, [&](Runtime& r) { return static_cast<int>(r.PeAccessible(pe)); });
 }
 
 int shmem_addr_accessible(const void* addr, int pe) {
-  Runtime* rt = pgx::Current();
-  if (!rt) return Report(PGX_ERR_NOT_INIT, __func__), 0;
-  return rt->AddrAccessible(addr, pe);
+  return Query(__func__, 0, [&](Runtime& r) { return static_cast<int>(r.AddrAccessible(addr, pe)); });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -173,10 +156,9 @@ static void* HeapAlloc(size_t count, size_t size, bool zero, const char* fn) {
   Runtime* rt = pgx::Current();
   if (!rt) return Report(PGX_ERR_NOT_INIT, fn), nullptr;
   size_t n;
+  if (__builtin_mul_overflow(count, size, &n)) n = SIZE_MAX;  // too big to ever fit: fails inside Malloc, collectively
   pgx_err e = PGX_OK;
-  void* p = nullptr;
-  if (__builtin_mul_overflow(count, size, &n)) e = PGX_ERR_NOMEM;
-  else p = rt->Malloc(n, zero, &e);
+  void* p = rt->Malloc(n, zero, &e);
   Report(e, fn);
   return e == PGX_OK ? p : nullptr;
 }
@@ -239,32 +221,26 @@ void shmem_sync_all(void) {
     return v;                                                                                        \
   }                                                                                                  \
   T shmem_##N##_atomic_fetch(const T* src, int pe) {                                                 \
-    return static_cast<T>(Amo(AtomicOp::Fetch, const_cast<T*>(src), sizeof(T), 0, 0, pe, __func__)); \
+    return Amo<T>(AtomicOp::Fetch, src, 0, 0, pe, __func__);                                         \
   }                                                                                                  \
   void shmem_##N##_atomic_set(T* dest, T value, int pe) {                                            \
-    Amo(AtomicOp::Swap, dest, sizeof(T), value, 0, pe, __func__);                                    \
+    Amo<T>(AtomicOp::Swap, dest, value, 0, pe, __func__);                                            \
   }                                                                                                  \
   T shmem_##N##_atomic_fetch_add(T* dest, T value, int pe) {                                         \
-    return static_cast<T>(Amo(AtomicOp::FetchAdd, dest, sizeof(T), value, 0, pe, __func__));         \
+    return Amo<T>(AtomicOp::FetchAdd, dest, value, 0, pe, __func__);                                 \
   }                                                                                                  \
   T shmem_##N##_atomic_compare_swap(T* dest, T cond, T value, int pe) {                              \
-    return static_cast<T>(Amo(AtomicOp::CompareSwap, dest, sizeof(T), cond, value, pe, __func__));   \
+    return Amo<T>(AtomicOp::CompareSwap, dest, cond, value, pe, __func__);                           \
   }                                                                                                  \
   /* Older names, as used in the OpenMPI/OSHMEM man pages. */                                        \
-  T shmem_##N##_fadd(T* dest, T value, int pe) {                                                     \
-    return static_cast<T>(Amo(AtomicOp::FetchAdd, dest, sizeof(T), value, 0, pe, __func__));         \
-  }                                                                                                  \
-  T shmem_##N##_finc(T* dest, int pe) {                                                              \
-    return static_cast<T>(Amo(AtomicOp::FetchAdd, dest, sizeof(T), 1, 0, pe, __func__));             \
-  }                                                                                                  \
+  T shmem_##N##_fadd(T* dest, T value, int pe) { return Amo<T>(AtomicOp::FetchAdd, dest, value, 0, pe, __func__); } \
+  T shmem_##N##_finc(T* dest, int pe) { return Amo<T>(AtomicOp::FetchAdd, dest, 1, 0, pe, __func__); }            \
   T shmem_##N##_cswap(T* dest, T cond, T value, int pe) {                                            \
-    return static_cast<T>(Amo(AtomicOp::CompareSwap, dest, sizeof(T), cond, value, pe, __func__));   \
+    return Amo<T>(AtomicOp::CompareSwap, dest, cond, value, pe, __func__);                           \
   }                                                                                                  \
-  T shmem_##N##_swap(T* dest, T value, int pe) {                                                     \
-    return static_cast<T>(Amo(AtomicOp::Swap, dest, sizeof(T), value, 0, pe, __func__));             \
-  }                                                                                                  \
-  void shmem_##N##_wait_until(T* ivar, int cmp, T cmp_value) {                                       \
-    With(__func__, [&](Runtime& r) { return r.WaitUntil(ivar, sizeof(T), cmp, cmp_value); });        \
+  T shmem_##N##_swap(T* dest, T value, int pe) { return Amo<T>(AtomicOp::Swap, dest, value, 0, pe, __func__); }   \
+  void shmem_##N##_wait_until(volatile T* ivar, int cmp, T cmp_value) {                              \
+    With(__func__, [&](Runtime& r) { return r.WaitUntil(const_cast<T*>(ivar), sizeof(T), cmp, cmp_value); }); \
   }                                                                                                  \
   }
 

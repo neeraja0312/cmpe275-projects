@@ -10,7 +10,7 @@ plan (interpretation, decisions, division of work, experiments, schedule) is in
 - `handoff/`: handoff template, change log for the frozen contract, time log
 - `report/`, `poster/`: report and the one-slide poster
 
-**Status:** core (N1 to N9) done and tested on loopback, handoff `handoff/HANDOFF-core.md` awaiting acceptance. No network transport yet.
+**Status:** core (N1 to N9) and coherent reads (D12) done and tested on loopback (44 tests), reviewed by two independent audits and fixed. Handoff `handoff/HANDOFF-core.md` awaiting acceptance. No network transport yet.
 
 ## Team and ownership
 

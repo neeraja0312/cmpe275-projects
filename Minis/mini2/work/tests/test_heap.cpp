@@ -104,3 +104,16 @@ TEST(heap_single_pe_needs_no_peers) {
     shmem_free(x);
   });
 }
+
+// The heap is rounded to 64 KiB on every host, so what fits does not depend on the page size.
+TEST(heap_size_is_rounded_to_a_fixed_granule) {
+  pgx::LoopbackOptions opts;
+  opts.heap_bytes = 1000000;  // rounds up to 1,048,576
+  RunLoopback(2, opts, [](int, LoopbackControl&) {
+    void* all = shmem_malloc(1048576);
+    CHECK(all != nullptr);
+    shmem_free(all);
+    CHECK(shmem_malloc(1048576 + 64) == nullptr);
+    CHECK_ERR(PGX_ERR_NOMEM);
+  });
+}

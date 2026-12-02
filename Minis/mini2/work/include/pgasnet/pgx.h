@@ -26,13 +26,16 @@ typedef enum {
   PGX_ERR_PROTO         /* version, architecture or heap-size mismatch with a peer */
 } pgx_err;
 
-/* Error mode (D10). ABORT (default) mimics OpenSHMEM: print and abort().
- * RETURN is for services: the failing call returns and pgx_errno() holds the code. */
+/* Error mode (D10). It applies to the void and value-returning shmem_* calls.
+ * ABORT (default) mimics OpenSHMEM: print and abort().
+ * RETURN is for services: the failing call returns and pgx_errno() holds the code.
+ * Functions that return a pgx_err (pgx_register_handler, pgx_call, pgx_seq_*) never abort in either
+ * mode: they return the code and also leave it in pgx_errno(). */
 typedef enum { PGX_ERRMODE_ABORT = 0, PGX_ERRMODE_RETURN = 1 } pgx_errmode;
 
 void pgx_set_error_mode(pgx_errmode mode);
-pgx_err pgx_errno(void);              /* outcome of this thread's most recent pgasnet call */
-const char* pgx_strerror(pgx_err err);
+pgx_err pgx_errno(void);              /* outcome of this thread's most recent pgasnet call (PGX_OK if it succeeded) */
+const char* pgx_strerror(int err);
 
 /* Remote procedures (D11). A handler runs on the target PE's library threads.
  * It writes at most out_cap bytes to out and sets *out_len to the length it
@@ -46,6 +49,25 @@ pgx_err pgx_register_handler(uint32_t id, pgx_handler_fn fn, void* ctx);
 /* out_len may be NULL. Calling your own PE runs the handler locally. */
 pgx_err pgx_call(int pe, uint32_t id, const void* in, size_t in_len,
                  void* out, size_t out_cap, size_t* out_len);
+
+/* Coherent reads (D12). A versioned block lets many PEs read a region that other PEs update and always
+ * get a consistent snapshot, with no lock and no involvement of the owner's application.
+ * Layout: a 64-byte header (it holds the version) followed by the payload. Allocate it zeroed:
+ *     void* block = shmem_calloc(1, PGX_SEQ_HEADER + payload_bytes);
+ * `block` is a pointer into the local heap that names the same block on `pe`, as for put/get.
+ * Writers take turns (compare-and-swap on the version), so several may write; readers retry while a
+ * write is in progress. Both give up with PGX_ERR_TIMEOUT if a writer died halfway. */
+#define PGX_SEQ_HEADER 64
+
+pgx_err pgx_seq_write(int pe, void* block, const void* data, size_t n);
+pgx_err pgx_seq_read(int pe, void* block, void* out, size_t n);
+
+/* Validated cache: `out` keeps the last snapshot, and a read first fetches only the 8-byte version.
+ * If it is unchanged, *hit = 1 and `out` is returned as it was (the caller must not modify it between
+ * calls). Otherwise the block is re-read. Start with PGX_SEQ_CACHE_INIT. hit may be NULL. */
+typedef struct { int64_t version; } pgx_seq_cache;
+#define PGX_SEQ_CACHE_INIT { -1 }
+pgx_err pgx_seq_read_cached(int pe, void* block, pgx_seq_cache* cache, void* out, size_t n, int* hit);
 
 /* Stage tracing (D20). Active only when built with -DPGASNET_TRACE=ON;
  * otherwise reset is a no-op and dump returns -1. Not safe to call while

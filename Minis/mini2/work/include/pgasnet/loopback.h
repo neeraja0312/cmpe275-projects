@@ -12,12 +12,15 @@ namespace pgx {
 struct LoopbackOptions {
   size_t heap_bytes = 1u << 20;  // per PE
   int timeout_ms = 5000;         // deadline for blocking waits (0 = none)
+  // Non-blocking puts wait until a quiet (or a later operation to the same target) instead of being
+  // applied at once, so tests can tell quiet, barrier and sync_all apart.
+  bool delay_nbi_puts = false;
 };
 
 class LoopbackControl {
  public:
   virtual ~LoopbackControl() = default;
-  virtual void Kill(int pe) = 0;          // later operations toward pe fail with PGX_ERR_UNREACHABLE
+  virtual void Kill(int pe) = 0;          // later operations toward pe fail with PGX_ERR_UNREACHABLE; out of range is ignored
   virtual bool Alive(int pe) const = 0;
 };
 

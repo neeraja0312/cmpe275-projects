@@ -1,5 +1,5 @@
 // Internal contract between the core (Runtime) and the transport backends (TCP, gRPC, loopback).
-// Frozen after the contract freeze (see handoff/CHANGELOG-contract.md).
+// Draft: not frozen yet (see handoff/CHANGELOG-contract.md).
 #ifndef PGASNET_TRANSPORT_H
 #define PGASNET_TRANSPORT_H
 
@@ -46,12 +46,22 @@ class OpHandler {
 
 // Initiator side. Implemented by each backend; the Runtime calls these for operations on a remote PE
 // (pe != own rank). All methods are thread-safe and must not call back into the Runtime.
-//   Put:   per (source, target) pair puts are applied in issue order. blocking=true returns after the
-//          target applied the data. blocking=false may return earlier, and must copy src first
-//          (the caller may reuse it).
+//   Ordering: all requests from one source to one target (puts, gets, atomics, calls, barrier signals)
+//          are applied in issue order. That is what makes shmem_fence free.
+//   Put:   blocking=true returns after the target applied the data. blocking=false may return earlier,
+//          and must copy src first (the caller may reuse it).
 //   Quiet: returns once every earlier put to every PE has been applied, or the first error.
-//   Get/Atomic/Call: complete round trips. out_len of Call is set to the handler's reported length.
-//   PeerAlive: non-blocking, cheap; false once the peer is considered failed.
+//   Get/Atomic: complete round trips. `old` of Atomic is never null.
+//   Call:  out_len is set to the handler's reported length. If that exceeds out_cap the target returns
+//          PGX_ERR_TRUNCATED; send back min(out_len, out_cap) bytes plus the length itself, never more
+//          than out_cap bytes.
+//   Deadlines: the core enforces Config.timeout_ms for barriers and wait_until only. Put, Get, Atomic,
+//          Call and Quiet must give up with PGX_ERR_TIMEOUT or PGX_ERR_UNREACHABLE on their own.
+//   PeerAlive: non-blocking, cheap (it is called while the barrier waits); false once the peer is
+//          considered failed.
+//   Start: called exactly once, right after the transport is installed in the Runtime. Until then,
+//          requests that arrive must be held back, not passed to the OpHandler.
+//   Shutdown: stop every thread that calls into the OpHandler. May be called more than once.
 class Transport {
  public:
   virtual ~Transport() = default;
@@ -63,13 +73,16 @@ class Transport {
   virtual Err SignalBarrier(int pe, uint64_t epoch, int round) = 0;
   virtual Err Quiet() = 0;
   virtual bool PeerAlive(int pe) = 0;
-  virtual void Shutdown() = 0;  // stop all threads that call into the OpHandler
+  virtual void Start() = 0;
+  virtual void Shutdown() = 0;
 };
 
-// Provided by the transport owner (M4). Weak placeholders in init_stub.cpp let the core build alone.
+// Provided by the transport owner (M4). stub/init_stub.cpp stands in for them, and is left out of the
+// build automatically as soon as a src/transport_*.cpp file exists.
 // ConfigFromEnv reads PGASNET_PEERS (rank host:port lines), PGASNET_RANK, SHMEM_SYMMETRIC_SIZE,
-// PGASNET_TIMEOUT_MS. MakeTransport connects to all peers, handshakes (version, rank, heap size,
-// endianness, architecture) and starts serving requests into `handler`.
+// PGASNET_TIMEOUT_MS. Without PGASNET_PEERS it must return a single-PE configuration (the stub does).
+// MakeTransport is called only when npes > 1. It connects to all peers and handshakes (version, rank,
+// heap size, endianness, architecture), then waits for Start() before it feeds requests to `handler`.
 Config ConfigFromEnv(Err* err);
 std::unique_ptr<Transport> MakeTransport(const Config& cfg, OpHandler* handler, Err* err);
 

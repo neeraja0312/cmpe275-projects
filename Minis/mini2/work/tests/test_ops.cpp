@@ -212,3 +212,51 @@ TEST(ops_trace_dump) {
   std::remove(path);
   CHECK(rows >= 20);  // at least the 2 x 10 remote puts
 }
+
+TEST(ops_local_overlapping_copy_behaves_like_memmove) {
+  RunLoopback(1, {}, [](int, LoopbackControl&) {
+    char* p = static_cast<char*>(shmem_malloc(256));
+    std::vector<char> shadow(256);
+    for (int i = 0; i < 256; ++i) p[i] = shadow[i] = static_cast<char>(i * 7);
+    shmem_putmem(p + 8, p, 100, 0);  // source and destination overlap inside the heap
+    std::memmove(&shadow[8], &shadow[0], 100);
+    CHECK(std::memcmp(p, shadow.data(), 256) == 0);
+    shmem_getmem(p, p + 4, 100, 0);  // overlapping the other way
+    std::memmove(&shadow[0], &shadow[4], 100);
+    CHECK(std::memcmp(p, shadow.data(), 256) == 0);
+    CHECK_ERR(PGX_OK);
+  });
+}
+
+TEST(ops_last_error_is_cleared_by_a_successful_call) {
+  RunLoopback(2, {}, [](int pe, LoopbackControl&) {
+    long* x = static_cast<long*>(shmem_malloc(sizeof(long)));
+    shmem_long_p(x, 1, 9);
+    CHECK_ERR(PGX_ERR_PE);
+    CHECK(shmem_my_pe() == pe);
+    CHECK_ERR(PGX_OK);
+    shmem_long_p(x, 1, 9);
+    CHECK(shmem_n_pes() == 2);
+    CHECK_ERR(PGX_OK);
+    shmem_long_p(x, 1, 9);
+    CHECK(shmem_pe_accessible(0) == 1);
+    CHECK_ERR(PGX_OK);
+    shmem_long_p(x, 1, 9);
+    CHECK(shmem_addr_accessible(x, 0) == 1);
+    CHECK_ERR(PGX_OK);
+  });
+}
+
+TEST(ops_wait_until_accepts_volatile_flags) {
+  RunLoopback(1, {}, [](int, LoopbackControl&) {
+    volatile long* v = static_cast<volatile long*>(shmem_malloc(sizeof(long)));
+    *v = 3;
+    shmem_long_wait_until(v, SHMEM_CMP_EQ, 3);  // compiles with volatile and with plain pointers
+    CHECK_ERR(PGX_OK);
+  });
+}
+
+TEST(ops_strerror_accepts_any_integer) {
+  CHECK(std::strcmp(pgx_strerror(999), "unknown error") == 0);
+  CHECK(std::strcmp(pgx_strerror(-1), "unknown error") == 0);
+}
