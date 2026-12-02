@@ -1,13 +1,13 @@
-# Handoff: core (Neeraja to Mac teammate and Windows teammate)
+# Handoff: core (Neeraja to Vandan and Dhruv)
 
 Not accepted yet. Each receiver runs section 8 and signs at the bottom.
 
 ## In short
 
 The core of the library is finished and tested **on one machine**: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. There is **no network code yet**. That is your part:
-- **Mac teammate:** write the TCP backend against `work/src/transport.h` (section 3). Start there.
-- **Windows teammate:** write the harness, baselines and tests against the public headers and the loopback fabric, and first make sure this code builds and passes on WSL2 (section 8).
-- **Both:** the contract headers are **draft v2** and not frozen. Read the 2026-12-01 entries in `CHANGELOG-contract.md` and say yes or what must change.
+- **Vandan (Mac):** write the TCP backend against `work/src/transport.h` (section 3). Step-by-step instructions: `TASKS-transport.md`.
+- **Dhruv (Windows):** first make sure this code builds and passes on WSL2 (section 8), then write the harness, baselines and tests against the public headers and the loopback fabric. Step-by-step instructions: `TASKS-eval.md`.
+- **Both:** read `../HANDOFF.md` first for the project overview. The contract headers are **draft v2** and not frozen. Read the 2026-12-01 entries in `CHANGELOG-contract.md` and say yes or what must change.
 
 ## 1. What is done
 
@@ -83,7 +83,7 @@ pgx::RunLoopback(3, {}, [](int pe, pgx::LoopbackControl&) {   // 3 PEs as thread
 
 ## 3. Interfaces
 
-**For the Mac teammate (TCP backend).** Everything you need is in `work/src/transport.h`, with the contract in the comments. In short:
+**For Vandan (TCP backend).** Everything you need is in `work/src/transport.h`, with the contract in the comments. In short:
 - Implement `pgx::Transport` (initiator side). The core calls it only for `pe != own rank`, never for local operations.
 - When a request arrives, call the matching `OpHandler` method on the pointer passed to `MakeTransport`, then send its `Err` back unchanged. **Hold requests back until `Start()` is called** (the core installs the transport first, then calls it), otherwise a handler could run before the core can use the transport.
 - **Ordering:** *all* requests from one source to one target (puts, gets, atomics, calls, barrier signals) must be applied in issue order. One connection per pair, handled by one thread at the target, gives this for free, and it is what makes `shmem_fence` free. The barrier also relies on it: a barrier signal must not overtake an earlier put to the same PE.
@@ -99,7 +99,7 @@ pgx::RunLoopback(3, {}, [](int pe, pgx::LoopbackControl&) {   // 3 PEs as thread
 - **Replace the placeholders:** name your file `src/transport_<name>.cpp` and define `pgx::ConfigFromEnv` and `pgx::MakeTransport` in it; the stub drops out of the build by itself. `MakeTransport` is called only when `npes > 1` and must connect and handshake (version, rank, heap size, endianness, architecture); it begins feeding requests to the handler only after `Start()`.
 - Add stage marks with `PGX_TRACE_MARK()` (from `trace.h`) on the initiating thread if you do M7.
 
-**For the Windows teammate (harness, tests, baselines).**
+**For Dhruv (harness, tests, baselines).**
 - Write against `shmem.h` and `pgx.h` only. `pgasnet/loopback.h` gives you multi-PE runs in one process today, with `ctl.Kill(pe)` to simulate a crash.
 - `tests/test_util.h` is the shared test harness (`TEST`, `CHECK`, `CHECK_ERR`). Add files to `tests/`: CMake picks up `tests/*.cpp` automatically.
 - Benchmarks and the central-server baseline go in `bench/`, which needs its own CMake target (the library target is `pgasnet`).
@@ -144,7 +144,7 @@ Demo app: `./build/config_table --loopback 4 --mode cached|seqlock|rpc` (see the
 Contract changes from these fixes are listed in `CHANGELOG-contract.md`.
 
 **Not tested:** any real network (the loopback applies operations on the caller's thread, so it says nothing about TCP ordering or latency), 4-byte atomics against a real peer of different endianness, WSL2/Linux, more than 8 PEs in the shipped suite (16 were tried by hand during review), and malloc calls with different sizes on different PEs (undefined, not detected).
-**ThreadSanitizer caveat:** on macOS TSan does not see races inside `memcpy`, so "TSan clean" says nothing about races on put/get data. Run the TSan build on WSL2/Linux; that is part of the Windows teammate's acceptance check. The seqlock torn-read test is skipped under TSan because it races on the payload by design.
+**ThreadSanitizer caveat:** on macOS TSan does not see races inside `memcpy`, so "TSan clean" says nothing about races on put/get data. Run the TSan build on WSL2/Linux; that is part of Dhruv's acceptance check. The seqlock torn-read test is skipped under TSan because it races on the payload by design.
 
 Rough hot-path cost on the loopback (macOS arm64, release): local 8-byte put about 6 ns, get 4.5 ns, fetch_add 4.4 ns, 1 MiB local put 13 us. Library size about 98 KB (`.a`). These are not benchmark results, only a check that the API wrapper adds nothing noticeable.
 
@@ -175,8 +175,8 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 ## 7. What the receivers do next
 
 1. **Everyone:** read the three contract headers (about 20 minutes) and the 2026-12-01 entries in `CHANGELOG-contract.md`, then say yes or what must change. The contract is **draft v2, not frozen**: the freeze takes effect when both of you say yes. After that, changes need all three of us and a line in the changelog.
-2. **Mac teammate:** build the TCP backend against `transport.h` (M1 to M4). You can test it on 127.0.0.1 with a small fake `OpHandler` first, then with the real `Runtime`. To plug in, define `ConfigFromEnv` and `MakeTransport`.
-3. **Windows teammate:** build the harness, baselines and litmus tests against the public headers and the loopback fabric (W3 to W5), and get this code building and passing on WSL2.
+2. **Vandan:** build the TCP backend against `transport.h` (M1 to M4). You can test it on 127.0.0.1 with a small fake `OpHandler` first, then with the real `Runtime`. To plug in, define `ConfigFromEnv` and `MakeTransport`.
+3. **Dhruv:** build the harness, baselines and litmus tests against the public headers and the loopback fabric (W3 to W5), and get this code building and passing on WSL2.
 4. **Neeraja:** report sections (N12), poster (N14), demo lead (N13). When a transport exists: run the config-table app with `--real` across processes, and help debug integration.
 
 ## 8. Acceptance checklist (receiver runs this)
@@ -186,8 +186,8 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 - [ ] Run it 20 times in a loop: no failures (`for i in $(seq 20); do ./build/pgasnet_tests || break; done`).
 - [ ] The same under `-DPGASNET_SANITIZE=thread` and `address` (on WSL2, TSan is the real check for data races).
 - [ ] Read `src/transport.h` and `include/shmem.h`; write down anything unclear or wrong.
-- [ ] **Windows teammate only:** the tests pass on WSL2 with g++ 13 or clang 16+. Note any compiler flag or warning problems here.
-- [ ] **Mac teammate only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler` (start from `tests/test_contract.cpp`).
+- [ ] **Dhruv only:** the tests pass on WSL2 with g++ 13 or clang 16+. Note any compiler flag or warning problems here.
+- [ ] **Vandan only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler` (start from `tests/test_contract.cpp`).
 - [ ] `ctest --test-dir build` passes (the 44 tests plus the config-table app in its three modes).
 
 ## 9. Hours log
@@ -209,5 +209,5 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 
 ---
 
-Accepted on ____ by ____ (Mac teammate).
-Accepted on ____ by ____ (Windows teammate).
+Accepted on ____ by Vandan.
+Accepted on ____ by Dhruv.

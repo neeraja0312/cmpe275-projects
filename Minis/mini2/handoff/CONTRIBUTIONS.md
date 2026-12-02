@@ -1,7 +1,7 @@
 # Contributions and time log
 
 One row per work session. Package IDs are the ones in PLAN.md section 6.2
-(N = Neeraja, M = Mac teammate, W = Windows teammate). This becomes Appendix B
+(N = Neeraja, M = Vandan, W = Dhruv). This becomes Appendix B
 of the report, and the equality check in PLAN.md section 6.4 uses these hours.
 
 | Date | Person | Package ID | Hours | What was done (concrete) |

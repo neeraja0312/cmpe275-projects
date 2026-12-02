@@ -1,83 +1,69 @@
 # Mini 2: Peer-to-peer distributed shared memory
 
-C++ library giving service processes an OpenSHMEM-compatible symmetric heap
-they can read, write and run atomics on across hosts, with no central server.
-The assignment is in [mini2-dist-memory.md](mini2-dist-memory.md). The full
-plan (interpretation, decisions, division of work, experiments, schedule) is in
-[PLAN.md](PLAN.md).
+**Team:** Neeraja, Vandan, Dhruv. CMPE 275, Fall 2026.
 
-- `work/`: source, tests, benchmarks, apps (the part that gets zipped for submission)
-- `handoff/`: handoff template, change log for the frozen contract, time log
-- `report/`, `poster/`: report and the one-slide poster
+`pgasnet` is a C++17 library that gives service processes on several computers an OpenSHMEM-style shared memory (PGAS, partitioned global address space). Each process, called a PE, owns a slice of memory, and any PE can write (`put`), read (`get`) or run an atomic operation on another PE's slice without that PE's application code taking part. There is no central server, message queue, database or cache.
 
-**Status (Tue Dec 1, evening):** core (N1 to N9), coherent reads (D12) and the config-table app (N11) are done and tested on loopback (44 tests), and have been through two independent reviews. The core handoff `handoff/HANDOFF-core.md` is waiting for both teammates to accept it. There is no network transport yet. Per-package status: PLAN.md section 6.8.
+The assignment is in [mini2-dist-memory.md](mini2-dist-memory.md). The question it asks is how practical this model is in a service environment, compared with caches and remote procedure calls. The report answers it with measurements and cites its sources.
 
-## Team and ownership
+## Design in brief
 
-| Person | Part | Handoff |
-|---|---|---|
-| Neeraja (Mac) | Core, API, loopback fabric, config-table app | H1 `handoff/HANDOFF-core.md` |
-| Mac teammate | TCP transport, failure detection, rate-limiter app | H2 `handoff/HANDOFF-transport.md` |
-| Windows teammate | gRPC backend, benchmarks, baselines, rules table, work-claim app | H3/H4 `handoff/HANDOFF-eval.md` |
-
-Work packages and hours are in PLAN.md section 6. Log your own hours in
-[handoff/CONTRIBUTIONS.md](handoff/CONTRIBUTIONS.md).
-
-## Working rules
-
-- Work on the `mini2-handoff` branch. Commit small, with messages in the style
-  of mini1 ("Add ...", "Fix ...", "Update ...").
-- Only edit files in your own area. The shared contract (`work/include/shmem.h`,
-  `work/include/pgasnet/pgx.h`, `work/src/transport.h`) is **draft v2**: it freezes
-  when both teammates have read it and agreed. After that, changes need all three
-  of us and a line in `handoff/CHANGELOG-contract.md`.
-- Backends go in `work/src/transport_<name>.cpp`. The single-PE stand-in in `work/stub/`
-  drops out of the build by itself. Apps go in `work/apps/`, tests in `work/tests/`:
-  CMake builds every `*.cpp` there.
-- Raw benchmark CSVs go in `work/data/` and are tracked (the repo-wide `*.csv`
-  ignore is overridden for this folder).
-- No build outputs and no third-party libraries in git.
-
-## Setup
-
-macOS (Apple's clang is not allowed, use Homebrew LLVM):
-
-```bash
-brew install cmake llvm
-brew install grpc protobuf     # only for the optional gRPC backend
-brew install iperf3            # network baselines, measurement only
+```
+ application ──► shmem_* / pgx_* API ──► Runtime (heap, allocator, barrier, RPC, error handling)
+                                              │
+                                  Transport interface (src/transport.h)
+                                              │
+                        ┌─────────────────────┼─────────────────────┐
+                      TCP (default,      gRPC (optional)       loopback
+                    no dependencies)                         (in-process, for tests)
 ```
 
-Windows: WSL2 (Ubuntu) with mirrored networking, then
-`sudo apt install build-essential clang cmake iperf3`. See PLAN.md section 10.
+- **API:** a subset of OpenSHMEM 1.5 (`work/include/shmem.h`): symmetric-heap allocation, `put`, `get`, atomics, `fence`, `quiet`, barrier, `wait_until`. Extensions use the `pgx_` prefix (`work/include/pgasnet/pgx.h`): remote procedure calls, consistent reads of shared blocks (a seqlock), error modes, per-operation tracing.
+- **Peer-to-peer:** every PE is both server and client. The barrier is a decentralized dissemination barrier. Peers are listed in a static file; there is no coordinator.
+- **Consistency model:** per-pair ordering of requests, explicit `fence`/`quiet`/barrier, atomics atomic only with respect to each other, consistent snapshots only through the seqlock reads. The rules and the tests that check them are in the report.
+- **Dependencies:** the core uses only the C++ standard library and POSIX. gRPC is an optional backend, off by default. The benchmarks measure the footprint and speed difference.
+- **Deliberate deviations from OpenSHMEM:** only the symmetric heap is remotely accessible (no static data); a blocking put returns after the target has applied it; no launcher, configuration comes from the environment; errors abort by default but can be returned as codes.
 
-## Build
+## Repository layout
 
-From `Minis/mini2/work` (CMake 3.20+, clang 16+ or gcc 13+, not Apple's clang):
+```
+Minis/mini2/
+├── README.md, mini2-dist-memory.md      this file, the assignment
+├── INSTALL.md                           (added at submission)
+├── report/, poster/                     report and one-slide poster
+└── work/
+    ├── include/    public headers: shmem.h, pgasnet/pgx.h, pgasnet/loopback.h
+    ├── src/        runtime, API, seqlock reads, loopback fabric, transports
+    ├── stub/       single-PE stand-in used until a network transport is built in
+    ├── tests/      automated tests (own small harness, no framework)
+    ├── apps/       demo applications built on the API
+    ├── bench/      benchmarks and baselines
+    ├── scripts/    one-command test and benchmark runners, plotting
+    └── data/       raw benchmark results (CSV)
+```
+
+## Build and run
+
+Requirements: CMake 3.20 or newer, and clang 16+ or g++ 13+ (Apple's own clang is rejected on purpose). On macOS: `brew install cmake llvm`.
 
 ```bash
-cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"
+cd Minis/mini2/work
+cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"   # Linux: -DCMAKE_CXX_COMPILER=g++-13
 cmake --build build -j
-./build/pgasnet_tests                     # 44 tests
-ctest --test-dir build                    # the tests plus the demo app
-./build/config_table --loopback 4 --mode cached   # demo: 4 PEs as threads
+./build/pgasnet_tests                              # all tests
+ctest --test-dir build                             # the tests plus the demo app in three modes
+./build/config_table --loopback 4 --mode cached    # demo: 4 PEs, every read checked for consistency
 ```
 
-Options: `-DPGASNET_SANITIZE=address|thread`, `-DPGASNET_TRACE=ON`, `-DPGASNET_WERROR=OFF`.
-Use a separate build folder for each. Details are in `handoff/HANDOFF-core.md`.
+This produces `build/libpgasnet.a` and `build/libpgasnet.dylib` (`.so` on Linux).
+Options (use a separate build folder for each): `-DPGASNET_SANITIZE=address|thread`, `-DPGASNET_TRACE=ON` (per-operation timestamps), `-DPGASNET_WITH_GRPC=ON`, `-DPGASNET_WERROR=OFF`.
 
-## Checklist
+To run PEs as separate processes (with a network transport), set `PGASNET_PEERS` to a file of `rank host:port` lines and `PGASNET_RANK` to this process's rank, and optionally `SHMEM_SYMMETRIC_SIZE` (bytes) and `PGASNET_TIMEOUT_MS`.
 
-- [x] Contract headers drafted (N1)
-- [x] Config-table app (N11), runs on loopback
-- [x] Core (N1 to N9), coherent reads (D12), handoff H1 written
-- [ ] Contract v2 read and agreed by both teammates (freeze)
-- [ ] H1 core handoff accepted by both
-- [ ] H2 transport handoff accepted
-- [ ] H3 eval-kit handoff accepted (H4 gRPC if kept)
-- [ ] Router session A (3 PEs across the three laptops)
-- [ ] Router session B (benchmarks)
-- [ ] Rules table, OCE table, claims ledger, `citations.md`
-- [ ] Report, poster, demo
-- [ ] `INSTALL.md` written (draft from Setup and Build above) and verified on a clean machine
-- [ ] Zip built and uploaded to Canvas
+## Tests
+
+Automated tests cover the allocator, bounds and alignment checks, put/get for every pair of PEs, atomics under contention, the barrier, ordering (message-passing and delayed-put litmus tests), remote procedures, consistent reads, failure behavior (dead peer, timeouts), and the initialization path. The tests are run under AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer as well as in release mode.
+
+## Status
+
+The core library, its loopback test fabric and the tests are complete and pass on macOS. The TCP transport, the cross-host measurements, the report and the poster are in progress; this file is updated as they land.

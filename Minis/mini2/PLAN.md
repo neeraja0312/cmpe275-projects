@@ -1,7 +1,8 @@
 # Mini 2 Project Plan: Peer-to-Peer Distributed Shared Memory for Service Fabrics
 
 **Course:** CMPE 275, Fall 2026 (Prof. Gash)
-**Team:** Neeraja (Mac), [Mac teammate], [Windows teammate]
+**Team:** Neeraja (Mac, core), Vandan (Mac, transport), Dhruv (Windows, evaluation). Below, "Mac teammate" means Vandan and "Windows teammate" means Dhruv.
+**Start with `HANDOFF.md`.** This file is the reference: interpretation of the assignment, decisions with their reasons, experiments, schedule and report plan. You do not need to read it front to back.
 **Due:** Mon Dec 7, 2026. Upload to Canvas *before presentations start* (late = 25-50% off).
 **Plan status:** v0.3 (Tue Dec 1, evening). Brought in line with the implemented core; §0.1 and §6.8 show where things stand. This is a scaffold: rewrite sections in your own words as you build.
 
@@ -53,7 +54,7 @@
 
 ## 2. Decision log (each with options, choice, and justification)
 
-Status: **[USER]** = chosen by the team lead. **[DEFAULT]** = my recommended default, not yet confirmed. Change any of them and I'll update the plan.
+Status: **[USER]** = decided by the team lead (Neeraja). **[DEFAULT]** = recommended default, not yet confirmed by the team. To change a decision, edit it here and, if it touches a header, add a line to `handoff/CHANGELOG-contract.md`.
 
 ### D1. Overall approach: build our own library, with SOS/OpenSHMEM as blueprint **[USER, via D13]**
 - **Options:** (A) build our own PGAS runtime; (B) use an existing OpenSHMEM (SOS) and wrap it with gRPC; (C) hybrid.
@@ -141,7 +142,7 @@ One POSIX codebase for all three laptops. **Fallback:** Linux VM with bridged ne
 Zero new dependencies. Answers "multi-language support" and lets us measure binding overhead.
 
 ### D18. Build: CMake with optional gRPC **[DEFAULT]**
-Core builds with only a C++17 compiler and CMake. `-DPGASNET_WITH_GRPC=ON` pulls gRPC/protobuf. **Note:** gRPC is wire-compatible across versions, so exact version pinning is less critical than I first said. Still record versions in `INSTALL.md`. All three laptops need gRPC installed to run cross-host gRPC tests (all PEs must use the same transport).
+Core builds with only a C++17 compiler and CMake. `-DPGASNET_WITH_GRPC=ON` pulls gRPC/protobuf. **Note:** gRPC is wire-compatible across versions, so exact version pinning is less critical. Still record versions in `INSTALL.md`. All three laptops need gRPC installed to run cross-host gRPC tests (all PEs must use the same transport).
 
 ### D19. Every decision and observation carries a specific reference **[USER requirement]**
 - **Choice:** every design decision (D1-D22) and every experimental claim is tied to a **specific source** (document, section or paper, with the exact page, section or figure when quoting) in the reference map (§12.1). The report's design chapter has a "Basis" line under each decision, and the claims ledger (§8.4) links each result to a reference *and* to raw data.
@@ -680,7 +681,7 @@ Zip `mini2-<teamname>.zip`. **No build outputs or third-party libraries.** Uploa
 
 ### 12.1 Reference map: specific sources for each decision and experiment (D19)
 
-> **Verification rule:** this list comes from my memory of the literature and the md's own links. **Whoever cites a source must open it, confirm the exact title, authors, year, venue and the specific section or page used, and record it in `citations.md`.** Section numbers of the OpenSHMEM spec are deliberately left for the reader to fill from the actual PDF. Do not cite anything that wasn't read.
+> **Verification rule:** this list was compiled from memory of the literature and the assignment's own links, and has not been checked source by source. **Whoever cites a source must open it, confirm the exact title, authors, year, venue and the specific section or page used, and record it in `citations.md`.** Section numbers of the OpenSHMEM spec are deliberately left for the reader to fill from the actual PDF. Do not cite anything that wasn't read.
 
 **A. Primary sources named by the assignment**
 
@@ -808,7 +809,7 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 2. **Accept H1:** both teammates run the acceptance checklist in `handoff/HANDOFF-core.md` section 8. The Windows teammate's run includes the build with g++ 13+ and ThreadSanitizer on WSL2.
 3. **Agree the split:** go through the work packages and hours in §6.2 and §6.4 with both teammates until all three call it fair. Confirm roles (§6.3), then freeze ownership.
 4. **Team name** (replace `<teamname>` in the layout), **who keeps the router and where the team meets**, and **book the two router sessions** (A: Thu Dec 3 evening, B: Sat Dec 5).
-5. **`INSTALL.md`** does not exist yet. Draft it from the README Setup and Build sections. Owner: Neeraja (packaging). The Mac teammate verifies it on a clean machine.
+5. **`INSTALL.md`** does not exist yet. Draft it from `HANDOFF.md` section 7 and the README build section. Owner: Neeraja (packaging). Vandan verifies it on a clean machine.
 6. **OpenSHMEM names:** the names for put/get/p/g, `wait_until`, malloc/free, barrier, fence/quiet, `pe_accessible`, `addr_accessible` and the legacy atomics were checked against the OpenMPI man pages the assignment links. The OpenSHMEM 1.5 atomic names (`shmem_long_atomic_*`) still need checking against the specification itself.
 7. **Handoff docs and `main`:** decide whether `handoff/` and `PLAN.md` stay on `main` after the merge or are deleted in the merge (as mini1 did with `HANDOFF.md`). A `.gitignore` entry cannot keep tracked files off `main`.
 8. **No clarification from the instructor is assumed.** The interpretation in §1 is the team's own and is final. The report states it openly as an *assumption* with its justification (the "Interpretation stance" in §1), so any grader can see how we read the assignment and why.
