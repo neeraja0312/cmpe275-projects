@@ -3,8 +3,10 @@
 Files covered: `work/include/shmem.h`, `work/include/pgasnet/pgx.h`,
 `work/src/transport.h`.
 
-Frozen at Tue Dec 1, noon, after all three of us have read them. After that,
-every change needs agreement from all three and one line here.
+**Status: draft v2, not frozen.** The plan was to freeze at Tue Dec 1, noon, but the
+headers changed after the first handoff (the 2026-12-01 entries below). They freeze
+when both teammates have read them and said yes. After that, every change needs
+agreement from all three and one line here.
 
 | Date | File | Change | Why | Agreed by |
 |---|---|---|---|---|

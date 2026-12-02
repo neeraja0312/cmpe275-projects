@@ -3,7 +3,7 @@
 **Course:** CMPE 275, Fall 2026 (Prof. Gash)
 **Team:** Neeraja (Mac), [Mac teammate], [Windows teammate]
 **Due:** Mon Dec 7, 2026. Upload to Canvas *before presentations start* (late = 25-50% off).
-**Plan status:** v0.2. Rewritten after a close re-read of `mini2-dist-memory.md`. This is a scaffold: rewrite sections in your own words as you build.
+**Plan status:** v0.3 (Tue Dec 1, evening). Brought in line with the implemented core; §0.1 and §6.8 show where things stand. This is a scaffold: rewrite sections in your own words as you build.
 
 > Working title: **pgasnet**, a small OpenSHMEM-compatible PGAS library for service processes, with a dependency-free TCP transport and an optional gRPC transport.
 
@@ -14,6 +14,11 @@
 - We build a **C++17 library** (`libpgasnet.a` / `.so`) that gives peer processes (PEs) an OpenSHMEM-compatible **symmetric heap** they can `put`, `get`, and run atomics on across hosts, plus a small **remote procedure** facility. There is **no central server, broker, database or cache**.
 - Two interchangeable transports: a **bespoke TCP** one (zero dependencies, the default) and an **optional gRPC** one. We measure the footprint vs performance trade-off, because the md says footprint is the top grading priority and asks "dependency complexity versus bespoke, what will you do?"
 - We answer the md's research questions with data from 3 real laptops: *Is PGAS practical in a service fabric? When does one-sided memory beat a remote procedure or a server-mediated cache? What does coherency cost? Does it scale, and is it still correct at scale?*
+
+### 0.1 Where we are (Tue Dec 1, evening)
+- **Done and pushed (branch `mini2-handoff`):** the core (N1 to N9): public API, heap and allocator, put/get/atomics, barrier, `wait_until`, remote procedures, error modes, loopback test fabric, 44 tests. Also done: coherent reads (D12, `pgx_seq_*`) and the config-table app (N11). Reviewed by two independent audits and fixed.
+- **Waiting on the team:** both teammates re-reading contract v2 (`handoff/CHANGELOG-contract.md`) and accepting the core handoff H1 (`handoff/HANDOFF-core.md` section 8).
+- **Not started yet:** the TCP transport and failure detection (Mac teammate), gRPC, harness, baselines and rules table (Windows teammate), report, poster, demo. Per-package status is in §6.8.
 
 ---
 
@@ -79,16 +84,17 @@ Status: **[USER]** = chosen by the team lead. **[DEFAULT]** = my recommended def
   - It is the "transferring concepts" goal made concrete.
   - It lowers **cost of adoption** and **cost of sunset**: migrating to or from real OpenSHMEM is nearly free.
   - It lets us compile **the same test and benchmark source** against SOS (if built) for a fair baseline.
-- **Subset (verify exact names/signatures against the spec, v1.5):** `shmem_init`, `shmem_finalize`, `shmem_my_pe`, `shmem_n_pes`, `shmem_malloc`/`shmem_calloc`/`shmem_free`, `shmem_putmem`/`shmem_getmem` (+`_nbi`), typed `shmem_long_put/get/p/g` and int variants, `shmem_long_atomic_fetch_add`, `_compare_swap`, `_fetch`, `_set`, `shmem_fence`, `shmem_quiet`, `shmem_barrier_all`, `shmem_sync_all`, `shmem_long_wait_until`, `shmem_pe_accessible`, `shmem_addr_accessible`, plus the older atomic names used in the OpenMPI man pages (`fadd`, `finc`, `cswap`, `swap`; decided by the team lead). Stretch: `shmem_set_lock`/`clear_lock`, `broadcast`, `reduce`.
+- **Subset (verify exact names/signatures against the spec, v1.5):** `shmem_init`, `shmem_finalize`, `shmem_my_pe`, `shmem_n_pes`, `shmem_malloc`/`shmem_calloc`/`shmem_free`, `shmem_putmem`/`shmem_getmem` (`_nbi` for puts only; gets are always blocking), typed `shmem_long_put/get/p/g` plus `put_nbi` for `long`, `int` and `long long`, `shmem_long_atomic_fetch_add`, `_compare_swap`, `_fetch`, `_set`, `shmem_fence`, `shmem_quiet`, `shmem_barrier_all`, `shmem_sync_all`, `shmem_long_wait_until` (takes `volatile T*`), `shmem_pe_accessible`, `shmem_addr_accessible`, plus the older atomic names used in the OpenMPI man pages (`fadd`, `finc`, `cswap`, `swap`; decided by the team lead). Stretch: `shmem_set_lock`/`clear_lock`, `broadcast`, `reduce`.
 - **Extensions** (clearly separated by the `pgx_` prefix): remote procedures (D11), error handling (D10), coherent reads (D12).
 - **Deliberate deviations (documented in the report):** see §5.7.
 
 ### D6. Launch and discovery: static peer file and environment **[DEFAULT]**
 - **Choice:** `shmem_init()` reads `PGASNET_PEERS=<file>` (`rank host:port` lines) and `PGASNET_RANK`. Heap size from `SHMEM_SYMMETRIC_SIZE` (the OpenMPI man pages the assignment links use other names, `SMA_SYMMETRIC_SIZE` and `SHMEM_SYMMETRIC_HEAP_SIZE`; we keep the single 1.5-style name).
-- **Why:** real OpenSHMEM needs a launcher (PMI/`oshrun`), which would be an external dependency and a coordination point. A static file keeps **no single point of failure** and no extra footprint. Gossip discovery is a documented stretch.
+- **Why:** real OpenSHMEM needs a launcher (PMI/`oshrun`), which would be an external dependency and a coordination point. A static file keeps **no single point of failure** and no extra footprint. Gossip discovery is a documented stretch. Without `PGASNET_PEERS` the process runs as a **single PE**: `stub/init_stub.cpp` does this today, and the real `ConfigFromEnv` must keep it.
 
 ### D7. Memory model: symmetric heap only, offsets on the wire **[DEFAULT]**
 - The heap is one contiguous aligned region per PE, sized at init. Callers use ordinary pointers (spec-compatible). On the wire we send **`offset = ptr - local_heap_base`**, so ASLR and differing base addresses don't matter.
+- The heap size is rounded up to a fixed 64 KiB on every host, so mixed hosts (4 KiB and 16 KiB pages) agree on what fits.
 - **No symmetric static/global data** (the spec allows it). See §5.7.
 - **Why:** pointers differ across hosts, and our PEs run different binaries on different OSes and architectures.
 
@@ -100,27 +106,27 @@ Decentralized, ⌈log₂N⌉ rounds, no coordinator (Hensgen, Finkel, Manber 198
 
 ### D10. Errors and failure handling **[DEFAULT]**
 - The spec has essentially no error returns and aborts on failure. A **service library cannot abort the host process** when a peer dies.
-- **Choice:** two modes: `abort` (spec-like, default for compatibility) and `return` (`pgx_set_error_mode`). The mode applies to the `shmem_*` calls; functions that return a `pgx_err` (`pgx_call`, `pgx_register_handler`, `pgx_seq_*`) never abort. In return mode, operations set a thread-local `pgx_errno()` (`PGX_ERR_PE_UNREACHABLE`, `TIMEOUT`, `BOUNDS`, ...). All blocking waits have deadlines. Heartbeats detect dead peers. Barrier returns an error instead of hanging.
+- **Choice:** two modes: `abort` (spec-like, default for compatibility) and `return` (`pgx_set_error_mode`). The mode applies to the `shmem_*` calls; functions that return a `pgx_err` (`pgx_call`, `pgx_register_handler`, `pgx_seq_*`) never abort. In return mode, operations set a thread-local `pgx_errno()` (`PGX_ERR_UNREACHABLE`, `TIMEOUT`, `BOUNDS`, ...). All blocking waits have deadlines. Heartbeats detect dead peers. Barrier returns an error instead of hanging.
 - **Limit (stated in report):** no replication, so data on a dead PE is lost.
 
 ### D11. Remote procedures: small extension **[USER]**
 - API: `pgx_register_handler(id, fn)`, `pgx_call(pe, id, in, in_len, out, out_cap)`. Handlers run on the target's worker pool.
 - **Why:** the md says to explore "PGAS **along with** remote procedures". The research question becomes concrete: *for the same job, what are the cost and crossover points of a one-sided op vs an RPC?* (Example: reading a 1 MB table vs asking the owner to sum it and return 8 bytes.) The same handler mechanism is also how the gRPC backend carries calls.
 
-### D12. Coherent reads and optional cache **[USER, stretch]**
-- **Seqlock-style versioned regions:** writer does `put data; fence; atomic add version`. Reader does `read v1; read data; read v2; retry if v1≠v2 or odd`. This gives **torn-read-free** reads with no server involvement.
+### D12. Coherent reads and optional cache **[USER, implemented]**
+- **Seqlock-style versioned regions:** a writer takes the block with a compare-and-swap on the version (even to odd), puts the data, then adds 1 (odd to even), so several writers take turns. A reader reads the version v1 (retrying while it is odd), then the data, then the version again as v2, and retries if v1≠v2. This gives **torn-read-free** reads with no lock and no involvement of the owner's application. API: `pgx_seq_write`, `pgx_seq_read`, `pgx_seq_read_cached` (`src/seqlock.cpp`).
 - **Optional validated cache:** the reader keeps a local copy plus its version and revalidates by reading *only the 8-byte version*. Wins when data is large and changes rarely.
 - **Why:** the project title is "coherency". Pull-based validation keeps writers one-sided (push invalidation would require owner participation). We *measure* the coherence cost: hit rate, validation latency vs full get, behavior under write rates.
-- Cut first if time is short. The consistency model (D8) stays regardless.
+- Implemented. Its measured cost is experiment E12, still to run. The consistency model (D8) stays regardless.
 
 ### D13. Role of SOS **[USER]**
 - **Required:** read SOS source and docs for semantics and error rules (§5.6), and cite them.
 - **Optional:** build SOS on Linux/WSL2 (timebox 2 h, decide by Thu Dec 3) and run the same compiled-from-source benchmark programs as a baseline.
 - **Why:** SOS is the non-OpenMPI implementation the md points to. Its build requirements (libfabric/UCX, launcher) may not work on macOS arm64, so it can't be on the critical path.
 
-### D14. Demo and evaluation applications **[DEFAULT, please confirm]**
+### D14. Demo and evaluation applications **[DEFAULT, one per person, see §6]**
 - **Rate limiter / shared counter** (atomics): many service processes increment one remote counter.
-- **Shared config / feature-flag table** (one writer, many readers): exercises D12 coherent reads.
+- **Shared config / feature-flag table** (one writer, many readers): exercises D12 coherent reads. Implemented: `work/apps/config_table.cpp`.
 - **Work-claim job table** (compare-and-swap): claim jobs with no message queue, which aligns with the md's "MQ is out".
 - **Optional:** 1-D stencil for a scaling benchmark.
 - **Why:** the md targets "modern back-office architectures". These are typical service-fabric patterns. Each directly demonstrates an advantage of one-sided ops or atomics. The stencil is only a conventional scaling benchmark.
@@ -138,7 +144,7 @@ Zero new dependencies. Answers "multi-language support" and lets us measure bind
 Core builds with only a C++17 compiler and CMake. `-DPGASNET_WITH_GRPC=ON` pulls gRPC/protobuf. **Note:** gRPC is wire-compatible across versions, so exact version pinning is less critical than I first said. Still record versions in `INSTALL.md`. All three laptops need gRPC installed to run cross-host gRPC tests (all PEs must use the same transport).
 
 ### D19. Every decision and observation carries a specific reference **[USER requirement]**
-- **Choice:** every design decision (D1-D21) and every experimental claim is tied to a **specific source** (document, section or paper, with the exact page, section or figure when quoting) in the reference map (§12.1). The report's design chapter has a "Basis" line under each decision, and the claims ledger (§8.4) links each result to a reference *and* to raw data.
+- **Choice:** every design decision (D1-D22) and every experimental claim is tied to a **specific source** (document, section or paper, with the exact page, section or figure when quoting) in the reference map (§12.1). The report's design chapter has a "Basis" line under each decision, and the claims ledger (§8.4) links each result to a reference *and* to raw data.
 - **Why:** the project is graded on research with "proper backing and justification". A reference proves why we chose something, while data proves that it behaves as claimed. We need both.
 - **Rule:** if a decision has no supporting source, we say so and treat it as a hypothesis we tested (with the experiment ID), not as an established fact.
 
@@ -212,7 +218,7 @@ Core builds with only a C++17 compiler and CMake. `-DPGASNET_WITH_GRPC=ON` pulls
 - Local accesses use direct memory (fast path, no I/O).
 - **Caveat stated in the report:** a library thread on the target applies each op. We achieve application-level one-sidedness, not RDMA.
 
-### 4.1 Internal Transport interface (frozen on Day 1)
+### 4.1 Internal Transport interface (draft v2, freeze pending, see §6.6)
 
 ```cpp
 // Initiator side, implemented by each backend. Target side (OpHandler) is implemented by the core.
@@ -224,7 +230,8 @@ class Transport {
   virtual Err SignalBarrier(int pe, uint64_t epoch, int round);
   virtual Err Quiet();                      // wait for outstanding puts
   virtual bool PeerAlive(int pe);           // non-blocking
-  virtual void Shutdown();
+  virtual void Start();                     // once, after install; hold incoming requests until then
+  virtual void Shutdown();                  // may repeat
 };
 class OpHandler {                           // called by transports when a request arrives
   virtual Err ApplyPut / ApplyGet / ApplyAtomic / ApplyCall;
@@ -261,18 +268,18 @@ Large transfers are **chunked**. Chunk size is a measured parameter (E7).
 - gRPC backend: callback API with bounded thread pool, one bidirectional stream per source→target pair for puts (to preserve ordering).
 
 ### 5.3 Consistency model (the "coherency" result)
-1. **Per-pair order:** puts from PE *i* to PE *j* are applied in issue order.
+1. **Per-pair order:** all requests from PE *i* to PE *j* (puts, gets, atomics, calls, barrier signals) are applied in issue order. This is a transport requirement; the loopback fabric, including its delayed mode, obeys it.
 2. **No cross-target ordering** without `quiet`/`barrier`.
 3. Blocking put returns after the target applies it. `_nbi` has no guarantee until `quiet`.
 4. `put`/`get` are **not atomic** vs concurrent access (torn reads possible). Atomics are atomic **only with respect to other atomics**.
-5. After `barrier_all`, all prior puts by all PEs are visible to all PEs.
-6. `pgx` seqlock reads (D12) provide **torn-read-free** reads of versioned regions.
+5. After `barrier_all`, all prior puts by all PEs are visible to all PEs. `sync_all` synchronizes but does not complete outstanding puts.
+6. `pgx` seqlock reads (D12, implemented) provide **torn-read-free** reads of versioned regions.
 7. Nothing stronger. No sequential consistency, no automatic cache coherence.
 
 Each rule has a litmus test (§7), and the report states for each whether it held over N runs and where we saw violations of the *negative* tests (for instance, intentionally omitting `fence` across two targets).
 
 ### 5.4 Barrier
-Round *k*: PE *i* signals PE *(i + 2^k) mod N* and waits for the signal from *(i − 2^k) mod N*. Epoch numbers guard against stale or early signals. Times out with an error if a peer is suspected dead.
+Round *k*: PE *i* signals PE *(i + 2^k) mod N* and waits for the signal from *(i − 2^k) mod N*. Epoch numbers guard against stale or early signals. Fails with an error if a peer is dead (`PeerAlive`) or the deadline passes (one deadline for the whole barrier). A failure is not propagated: PEs not adjacent to the dead one find out only when the deadline passes, and the PE group is then considered broken.
 
 ### 5.5 Failure detection
 Heartbeat about every 500 ms, suspect after K misses (parameters justified by experiment E8). Deadlines on every wait. No data recovery (stated).
@@ -310,14 +317,14 @@ Out-of-range PE, out-of-bounds offset/length, zero-length ops, misaligned atomic
 | OpenSHMEM has dozens of typed variants (`shmem_long_put`, `shmem_int_put`, `shmem_long_atomic_fetch_add`, ...) | Write each operation **once** as a template, and expand to the typed C names with a single X-macro list. No hand-copied variants. |
 | Two transports apply the same operations to the heap | One shared **`OpHandler`** (apply put/get/atomic/call to the local heap, with bounds and alignment checks). TCP and gRPC servers only decode and forward to it. |
 | Encode/decode of requests | One wire-format module. The gRPC backend maps protobuf messages to the same internal request struct, so there is a single code path for semantics. |
-| Error checking repeated in every API call | One `check_args()` helper and one error path (D10), driven by the rules table (§5.6). |
+| Error checking repeated in every API call | One `Report()`/`With()` pair in `report.h` and one error path (D10); argument checks live once in `Runtime`, driven by the rules table (§5.6). |
 | Tests and benchmarks re-implementing setup | One shared harness (init, timing, stats, CSV) used by tests, benchmarks and apps. |
 | Apps repeating boilerplate | Apps are short clients of the public API. Common launch and peer-config code lives in one place. |
 | Transport interface growth | Keep it at the minimal methods in §4.1. Add a method only if two callers need it. |
 
 **Rules (self-check before handing off; the receiver re-checks them, §6.5):**
-- No dead code, no commented-out code, no unused parameters or functions. Compile with `-Wall -Wextra -Wunused` and treat warnings as errors on the main branch.
-- Remove unreferenced symbols: build with `-ffunction-sections -fdata-sections` and link with dead-strip (`--gc-sections` on Linux, `-dead_strip` on macOS), then list symbols with `nm` to confirm nothing unused remains.
+- No dead code, no commented-out code, no unused parameters or functions. The build uses `-Wall -Wextra -Wpedantic -Werror` (`PGASNET_WERROR=ON` is the default).
+- Remove unreferenced symbols: build with `-ffunction-sections -fdata-sections` and link with dead-strip (`--gc-sections` on Linux, `-dead_strip` on macOS), then list symbols with `nm` to confirm nothing unused remains. *(Not set up yet: part of refactor pass 2.)*
 - Prefer the standard library over new helpers. No hand-written container or string utilities when `std::` has them.
 - A function that exceeds roughly one screen, or a block copied twice, is refactored before merge.
 - A feature that is not exercised by a test, an app, or an experiment is cut (this is also how we keep scope honest).
@@ -369,7 +376,7 @@ Tags: **[M]** must ship, **[S]** should (cut after the musts if time runs short)
 | N12 | Report sections: background, API and semantics, consistency, barrier, RPC and coherence | 6 | M |
 | N13 | Demo lead (runs the live demo, owns the run-of-show) | 3 | M |
 | N14 | Poster layout and story (uses the plots from the Windows teammate) | 3 | M |
-| | *Stretch:* seqlock coherent read and validated cache (D12), E12 | | |
+| | *Extra, done:* seqlock coherent read and validated cache (D12). Still to run: E12, its measurement. | | |
 
 #### Mac teammate: Transport and fault handling. Total 52 h
 
@@ -420,7 +427,7 @@ Tags: **[M]** must ship, **[S]** should (cut after the musts if time runs short)
 
 | | Owned | Common | **Total** | Must-ship part of owned | Optional (stretch, not counted) |
 |---|---|---|---|---|---|
-| Neeraja | 52 | 20 | **72** | 52 | seqlock/cache |
+| Neeraja | 52 | 20 | **72** | 52 | seqlock/cache (done) |
 | Mac teammate | 52 | 20 | **72** | 47 | epoll ablation, gossip |
 | Windows teammate | 52 | 20 | **72** | 40 | SOS baseline, `ctypes` |
 
@@ -454,7 +461,7 @@ Each person produces `handoff/HANDOFF-<part>.md` when their part is ready: **cor
 | **H4: gRPC** | Windows teammate → all | gRPC backend and addendum to `HANDOFF-eval.md` | Run the same tests on the gRPC backend on localhost. |
 
 ### 6.6 Contract freeze
-- `include/shmem.h`, `include/pgasnet/pgx.h` and `src/transport.h` (Transport and OpHandler interfaces, `Config`) are drafted by Neeraja (N1) and **frozen at Tue Dec 1, noon** after all three read them (1 h each, §6.3).
+- `include/shmem.h`, `include/pgasnet/pgx.h` and `src/transport.h` (Transport and OpHandler interfaces, `Config`) are drafted by Neeraja (N1). The plan was to freeze them at Tue Dec 1, noon. **That did not happen:** the review after H1 changed the contract (v2, see the 2026-12-01 entries in `handoff/CHANGELOG-contract.md`), and the teammates have not confirmed it yet. **The freeze takes effect when both teammates have read v2 and said yes.**
 - After the freeze, any change needs agreement from all three and a one-line entry in `handoff/CHANGELOG-contract.md`.
 - Why this makes the split work: Mac teammate builds the TCP backend against `transport.h`, Windows teammate builds the harness against `shmem.h`, and Neeraja builds the core against both, **all in parallel**.
 
@@ -467,6 +474,19 @@ Each person produces `handoff/HANDOFF-<part>.md` when their part is ready: **cor
 | Windows teammate | gRPC, harness, baselines | Litmus, veracity | Work-claim | 8 h | Results demo, plots for poster | Yes | Yes | SOS, `ctypes` | H3, H4 |
 
 Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §6.4.
+
+### 6.8 Status board (update at every gate)
+
+| Packages | Status (Tue Dec 1, evening) |
+|---|---|
+| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 tests. Contract is v2, freeze pending. |
+| D12 (coherent reads, extra) | Done, tested. E12 (its measurement) not run. |
+| N11 (config-table app) | Done on loopback. `--real` mode untested until a transport exists. |
+| N12 to N14 (report sections, demo lead, poster) | Not started. |
+| M1 to M10 (transport, failure detection, rate-limiter app) | Not started. No teammate commits on the branch as of Tue Dec 1, afternoon. |
+| W1 to W10 (gRPC, harness, baselines, rules table, work-claim app) | Not started. No teammate commits on the branch as of Tue Dec 1, afternoon. |
+| H1 (core handoff) | Written. Acceptance by both teammates pending. |
+| Router sessions A and B | Not booked yet. |
 
 ---
 
@@ -486,6 +506,8 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 | **Veracity at scale** | Invariants (checksums, counters, no lost updates) at N = 2, 3, 6, repeated runs. Logs retained. |
 
 One command (`scripts/run_tests.sh`) runs everything. Pass rates and flaky tests go in the report.
+
+**Status:** the core's 44 tests cover the Unit, Loopback (threads in one process), Litmus (message passing and seqlock), Atomics, Barrier, RPC and Failure (dead peer, barrier timeout) rows; `ctest --test-dir work/build` runs them plus the config-table app. Still to come: tests over real TCP and gRPC, the cross-host rows, large transfers, the veracity-at-scale runs and the negative litmus across targets (owners: M6, W5). `scripts/run_tests.sh` does not exist yet (W7); until then use `ctest`. ThreadSanitizer on macOS does not see races inside `memcpy`, so the TSan run on WSL2/Linux is the one that counts for data races.
 
 ---
 
@@ -617,12 +639,15 @@ mini2-<teamname>/
 ├── handoff/                              (HANDOFF-core/transport/eval.md, CHANGELOG-contract.md, CONTRIBUTIONS.md; internal, may be left out of the zip)
 └── work/
     ├── CMakeLists.txt
-    ├── include/shmem.h, include/pgasnet/pgx.h
-    ├── src/{core,transport_tcp,transport_grpc,fault}/
+    ├── include/shmem.h, include/pgasnet/{pgx.h,loopback.h}
+    ├── src/                              runtime, api, seqlock, loopback, trace, report.h, backoff.h, transport.h
+    │                                     (backends go here as src/transport_<name>.cpp: the stub drops out by itself;
+    │                                      src/transport_grpc*.cpp is built only with -DPGASNET_WITH_GRPC=ON)
+    ├── stub/init_stub.cpp                single-PE stand-in for ConfigFromEnv/MakeTransport
     ├── proto/pgasnet.proto               (gRPC backend only)
-    ├── tests/                            (unit, litmus, failure, veracity)
+    ├── tests/                            (one executable; every tests/*.cpp is picked up)
     ├── bench/                            (harness, baselines)
-    ├── apps/                             (ratelimit, config_table, workclaim, [stencil])
+    ├── apps/                             (config_table done; ratelimit, workclaim; every apps/*.cpp is built)
     ├── bindings/python/                  (ctypes, stretch)
     ├── config/peers.example.conf
     ├── scripts/                          (run_tests.sh, run_bench.sh, plot.py)
@@ -735,7 +760,7 @@ Include one hero chart, a one-sentence takeaway, a "when to use / not use" box, 
 
 **MVP (must ship):** init/finalize, symmetric heap and malloc, blocking put/get, `_nbi` + quiet, fence, fetch_add and CAS, `barrier_all`, TCP transport, handshake, deadlines and error mode, core tests and litmus tests, `pgx_call`, **heartbeat failure detector and E8** (the md stresses failure design), **rules table**, **three apps (one each)**, E1-E5 and E10 on 3 hosts, report, poster, demo, and the handoffs H1-H3.
 **Should:** gRPC backend and E7/E11 (H4), E6, `PGASNET_TRACE` in the transport, failure-injection demo.
-**Stretch (cut first):** seqlock/validated cache and E12, SOS baseline E13, Python binding, epoll/kqueue ablation, locks and collectives, stencil, gossip discovery.
+**Stretch (cut first):** E12 (the seqlock/validated cache itself is already implemented), SOS baseline E13, Python binding, epoll/kqueue ablation, locks and collectives, stencil, gossip discovery.
 
 ---
 
@@ -746,7 +771,7 @@ Include one hero chart, a one-sentence takeaway, a "when to use / not use" box, 
 - **Honesty:** results only from real runs with raw data saved. No hand edits.
 - **References:** nothing is cited without being read. Every decision has a Basis line (D19).
 - **Cause with observation:** no result is written up without an OCE entry (D20). "We don't know why yet" is an acceptable entry, marked *unresolved*, and is better than a guess.
-- **Code economy:** a PR that adds code must justify it. PRs that delete or merge duplicates are encouraged. Warnings are errors on `main` (D21).
+- **Code economy:** a PR that adds code must justify it. PRs that delete or merge duplicates are encouraged. Warnings are errors (`PGASNET_WERROR=ON` is the default) (D21).
 - **Contribution log:** `CONTRIBUTIONS.md`, updated at every milestone with concrete items per person.
 - **Sync:** a daily 10-minute check-in, plus **two router sessions** with all three laptops together: **Session A (Thu Dec 3 evening, 2-3 h): bring-up and cross-host correctness**, and **Session B (Sat Dec 5, 4-6 h): benchmarks, failure test and demo rehearsal**. Between sessions everyone develops and tests on **localhost** (several PEs as processes on one machine), so nobody waits for the hardware. **Measurements for the report are taken only on the router network**, and loopback runs are always labeled as co-located. Because there are only two sessions, scripts (`run_tests.sh`, `run_bench.sh`) must run end to end with one command and be dry-run on localhost beforehand.
 - **Definition of done:** tests pass on a Mac (and on WSL2 once relevant), documented in the header, report paragraph drafted, and the relevant `HANDOFF-*.md` updated. A part counts as finished only when the receiver has signed off the handoff (§6.5).
@@ -769,6 +794,8 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 | **Sun Dec 6** | Report sections, OCE entries, poster final, package the zip. | Report sections (**M9**). Check `INSTALL.md` on a clean machine. | Plots, results, claims ledger, merge OCE entries (**W8**). Contribution appendix. | **G5:** read through by all. Refactor pass 3 (final cleanup, `nm`/warnings check, LoC and sizes). Every Basis line and OCE entry checked against a source. |
 | **Mon Dec 7** | **Upload to Canvas before class.** Demo (**N13**). | Demo support. | Demo support. | Submitted |
 
+**Progress note (Tue Dec 1, evening):** the Neeraja column is ahead of schedule: N1 to N9 and N11 are done and H1 is written. The other two columns have not started, so the real risk is the Mac teammate's TCP backend (critical path for Session A). See §6.8.
+
 **If a gate slips:** cut **[S]** and stretch items first (§6.2, §16). Do not move Session B. If core handoff H1 slips, the Mac teammate and the Windows teammate keep working against the frozen headers and their own fakes. That is the reason the contract freeze exists.
 
 **Equality check** at G-contract, H1, G2 and G3: compare the time logs with §6.4 and move work if anyone is more than about 2 h off.
@@ -777,11 +804,14 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 
 ## 19. Open items
 
-1. **Confirm D14** (apps). I set the default to the rate limiter, config table and work-claim apps, with the stencil optional.
-2. **No clarification from the instructor is assumed.** The interpretation in §1 is the team's own and is final. The report states it openly as an *assumption* with its justification (the "Interpretation stance" in §1), so any grader can see how we read the assignment and why.
-3. Pick the **team name** and repo, and verify OpenSHMEM function names against the v1.5 spec.
-4. **Go through the work packages and hour estimates in §6.2 with both teammates** and adjust until all three agree the split is fair (§6.4). Confirm roles (§6.3), then freeze ownership.
-5. **Decide who keeps the router and where the team meets**, and book the two router sessions (A: Thu Dec 3 evening, B: Sat Dec 5).
+1. **Contract v2:** both teammates read the 2026-12-01 entries in `handoff/CHANGELOG-contract.md` and the three headers, then say yes. That is the freeze (§6.6).
+2. **Accept H1:** both teammates run the acceptance checklist in `handoff/HANDOFF-core.md` section 8. The Windows teammate's run includes the build with g++ 13+ and ThreadSanitizer on WSL2.
+3. **Agree the split:** go through the work packages and hours in §6.2 and §6.4 with both teammates until all three call it fair. Confirm roles (§6.3), then freeze ownership.
+4. **Team name** (replace `<teamname>` in the layout), **who keeps the router and where the team meets**, and **book the two router sessions** (A: Thu Dec 3 evening, B: Sat Dec 5).
+5. **`INSTALL.md`** does not exist yet. Draft it from the README Setup and Build sections. Owner: Neeraja (packaging). The Mac teammate verifies it on a clean machine.
+6. **OpenSHMEM names:** the names for put/get/p/g, `wait_until`, malloc/free, barrier, fence/quiet, `pe_accessible`, `addr_accessible` and the legacy atomics were checked against the OpenMPI man pages the assignment links. The OpenSHMEM 1.5 atomic names (`shmem_long_atomic_*`) still need checking against the specification itself.
+7. **Handoff docs and `main`:** decide whether `handoff/` and `PLAN.md` stay on `main` after the merge or are deleted in the merge (as mini1 did with `HANDOFF.md`). A `.gitignore` entry cannot keep tracked files off `main`.
+8. **No clarification from the instructor is assumed.** The interpretation in §1 is the team's own and is final. The report states it openly as an *assumption* with its justification (the "Interpretation stance" in §1), so any grader can see how we read the assignment and why.
 
 ---
 

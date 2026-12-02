@@ -2,6 +2,13 @@
 
 Not accepted yet. Each receiver runs section 8 and signs at the bottom.
 
+## In short
+
+The core of the library is finished and tested **on one machine**: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. There is **no network code yet**. That is your part:
+- **Mac teammate:** write the TCP backend against `work/src/transport.h` (section 3). Start there.
+- **Windows teammate:** write the harness, baselines and tests against the public headers and the loopback fabric, and first make sure this code builds and passes on WSL2 (section 8).
+- **Both:** the contract headers are **draft v2** and not frozen. Read the 2026-12-01 entries in `CHANGELOG-contract.md` and say yes or what must change.
+
 ## 1. What is done
 
 | Package | What | Status |
@@ -18,6 +25,24 @@ Not accepted yet. Each receiver runs section 8 and signs at the bottom.
 | N9 | This document | Done |
 | N11 | Config-table app (`work/apps/config_table.cpp`): operator updates a table, services read it three ways (validated cache, seqlock, RPC), every read self-checked | Done, runs on loopback; `--real` mode untested until a transport exists |
 | N12 to N14 | Report sections, demo lead, poster | Not started |
+
+**Code map**
+
+| File | What it holds |
+|---|---|
+| `include/shmem.h` | OpenSHMEM-style public API (typed variants come from one macro list) |
+| `include/pgasnet/pgx.h` | error codes and modes, remote procedures, coherent reads (`pgx_seq_*`), tracing |
+| `include/pgasnet/loopback.h` | the in-process test fabric (`RunLoopback`) |
+| `src/transport.h` | the contract with transports: `Transport`, `OpHandler`, `Config` |
+| `src/runtime.h`, `runtime.cpp` | one PE: heap and allocator, operations, barrier, `wait_until`, RPC registry, and the target side (`OpHandler`) |
+| `src/api.cpp` | the public C functions, thin wrappers over `Runtime` |
+| `src/seqlock.cpp` | `pgx_seq_write`, `pgx_seq_read`, `pgx_seq_read_cached` |
+| `src/report.h`, `src/backoff.h` | error reporting (abort vs return), the polling ladder |
+| `src/loopback.cpp` | the loopback fabric, with kill switch and delayed mode |
+| `src/trace.h`, `trace.cpp` | optional stage timestamps (`-DPGASNET_TRACE=ON`) |
+| `stub/init_stub.cpp` | single-PE stand-in for `ConfigFromEnv`/`MakeTransport` |
+| `apps/config_table.cpp` | demo app (a table updated by one PE, read by the others) |
+| `tests/` | 44 tests, one executable, own tiny harness (`test_util.h`) |
 
 Not part of the core on purpose: the TCP backend and `ConfigFromEnv` / `MakeTransport` (M1 to M5), the gRPC backend (W2).
 Until those exist, `stub/init_stub.cpp` stands in: `shmem_init()` works as a **single PE** (rank 0, heap from `SHMEM_SYMMETRIC_SIZE`), and asking for peers (`PGASNET_PEERS` set) fails with `PGX_ERR_UNREACHABLE`. CMake leaves the stub out as soon as any `src/transport_*.cpp` file exists, so a real backend needs no other change (checked with a dummy backend inside the archive).
@@ -107,22 +132,31 @@ Results on macOS arm64:
 
 Demo app: `./build/config_table --loopback 4 --mode cached|seqlock|rpc` (see the header comment of `apps/config_table.cpp`). With a transport, run one process per PE with `--real`. Its `ns_per_read` on loopback measures thread contention, not network cost.
 
-Review: the requirements audit and the end-to-end review of this code are summarized in `CHANGELOG-contract.md`; the findings that changed the contract are fixed.
+**Reviews already done.** Two independent reviews (a requirements audit and an end-to-end test and refactoring pass) found problems that were then fixed:
+- the stub could not be replaced by a backend inside the library archive;
+- a transport could receive a null `old` for atomics, and `Shutdown` ran twice;
+- requests could reach the handler before the transport was installed (hence `Start()`);
+- heap size depended on the host's page size;
+- the seqlock writer lacked a release fence, local copies used `memcpy` on overlapping ranges, and `wait_until` burned CPU while waiting;
+- `pgx_call` and the seqlock functions aborted the process on ordinary errors;
+- the loopback could not tell `quiet`, `barrier_all` and `sync_all` apart (hence the delayed mode);
+- the handoff document claimed things that were not true.
+Contract changes from these fixes are listed in `CHANGELOG-contract.md`.
 
-**Not tested:** any real network (the loopback applies operations on the caller's thread, so it says nothing about TCP ordering or latency), 4-byte atomics against a real peer of different endianness, WSL2/Linux, large PE counts beyond 16, and malloc calls with different sizes on different PEs (undefined, not detected).
+**Not tested:** any real network (the loopback applies operations on the caller's thread, so it says nothing about TCP ordering or latency), 4-byte atomics against a real peer of different endianness, WSL2/Linux, more than 8 PEs in the shipped suite (16 were tried by hand during review), and malloc calls with different sizes on different PEs (undefined, not detected).
 **ThreadSanitizer caveat:** on macOS TSan does not see races inside `memcpy`, so "TSan clean" says nothing about races on put/get data. Run the TSan build on WSL2/Linux; that is part of the Windows teammate's acceptance check. The seqlock torn-read test is skipped under TSan because it races on the payload by design.
 
 Rough hot-path cost on the loopback (macOS arm64, release): local 8-byte put about 6 ns, get 4.5 ns, fetch_add 4.4 ns, 1 MiB local put 13 us. Library size about 98 KB (`.a`). These are not benchmark results, only a check that the API wrapper adds nothing noticeable.
 
 ## 5. Decisions and references
 
-D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is M4), D7 (heap only, offsets), D8 (consistency model, rules in `PLAN.md` 5.3), D9 (dissemination barrier), D10 (error modes), D11 (remote procedures), D21 (code economy: one X-macro for all typed variants, one `OpHandler` for all transports). Sources to cite for the Basis lines are in `PLAN.md` 12.1. The OpenMPI man page for `shmem_malloc` confirms that malloc/free end in a barrier and that free must make the block reusable.
+D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is M4), D7 (heap only, offsets), D8 (consistency model, rules in `PLAN.md` 5.3), D9 (dissemination barrier), D10 (error modes), D11 (remote procedures), D12 (coherent reads), D21 (code economy: one X-macro for all typed variants, one `OpHandler` for all transports). Sources to cite for the Basis lines are in `PLAN.md` 12.1. The OpenMPI man page for `shmem_malloc` confirms that malloc/free end in a barrier and that free must make the block reusable.
 
 ## 6. Known issues, limits, gotchas
 
 - **Timeouts abort by default.** Barrier and `wait_until` use `PGASNET_TIMEOUT_MS` (default 30 s, one deadline per barrier). The spec's `wait_until` waits forever, so a legitimately long wait needs `PGASNET_TIMEOUT_MS=0`. In abort mode a timeout in a `shmem_*` call kills the process. Functions that return a `pgx_err` (`pgx_call`, `pgx_register_handler`, `pgx_seq_*`) never abort. Deadlines for put/get/atomics/RPC belong to the transport.
 - **A barrier failure takes up to the full timeout to reach PEs that are not adjacent to the dead one** (no failure propagation). After a barrier error treat the group as broken.
-- A blocking put returns after the target applied it (stronger than the spec). `shmem_fence` does nothing and relies on transports preserving per-pair order. Because a barrier signal is ordered after earlier puts to the same PE, `sync_all` also completes puts to the PEs it signals; it only guarantees nothing for the others.
+- A blocking put returns after the target applied it (stronger than the spec). `shmem_fence` does nothing and relies on transports preserving per-pair order. Because a barrier signal is ordered after earlier puts to the same PE, `sync_all` happens to complete puts to the PEs it signals directly. It guarantees nothing for the others, so use `barrier_all` (or `quiet`) when you need completion.
 - `shmem_init` after `shmem_finalize` is allowed. Concurrent first calls to `shmem_init` are not supported.
 - Typed put/get do not check element alignment (the spec does not ask for it); atomics and `wait_until` do.
 - `shmem_malloc` with different sizes on different PEs silently breaks symmetry (undefined in the spec too).
@@ -140,10 +174,10 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 
 ## 7. What the receivers do next
 
-1. **Everyone:** read the three contract headers (about 20 minutes) and say what must change. The freeze is Tue Dec 1 noon, then changes go in `handoff/CHANGELOG-contract.md`.
+1. **Everyone:** read the three contract headers (about 20 minutes) and the 2026-12-01 entries in `CHANGELOG-contract.md`, then say yes or what must change. The contract is **draft v2, not frozen**: the freeze takes effect when both of you say yes. After that, changes need all three of us and a line in the changelog.
 2. **Mac teammate:** build the TCP backend against `transport.h` (M1 to M4). You can test it on 127.0.0.1 with a small fake `OpHandler` first, then with the real `Runtime`. To plug in, define `ConfigFromEnv` and `MakeTransport`.
 3. **Windows teammate:** build the harness, baselines and litmus tests against the public headers and the loopback fabric (W3 to W5), and get this code building and passing on WSL2.
-4. **Neeraja:** config-table app (N11) once a transport runs, then report sections.
+4. **Neeraja:** report sections (N12), poster (N14), demo lead (N13). When a transport exists: run the config-table app with `--real` across processes, and help debug integration.
 
 ## 8. Acceptance checklist (receiver runs this)
 
@@ -153,7 +187,8 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 - [ ] The same under `-DPGASNET_SANITIZE=thread` and `address` (on WSL2, TSan is the real check for data races).
 - [ ] Read `src/transport.h` and `include/shmem.h`; write down anything unclear or wrong.
 - [ ] **Windows teammate only:** the tests pass on WSL2 with g++ 13 or clang 16+. Note any compiler flag or warning problems here.
-- [ ] **Mac teammate only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler`.
+- [ ] **Mac teammate only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler` (start from `tests/test_contract.cpp`).
+- [ ] `ctest --test-dir build` passes (the 44 tests plus the config-table app in its three modes).
 
 ## 9. Hours log
 
@@ -167,9 +202,10 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 | N6 | 3 | |
 | N7 | 4 | |
 | N8 | 5 | |
-| Review fixes | n/a | |
 | N9 | 2 | |
 | N11 | 4 | |
+| D12 coherent reads (extra) | n/a | |
+| Review fixes (extra) | n/a | |
 
 ---
 

@@ -10,7 +10,7 @@ plan (interpretation, decisions, division of work, experiments, schedule) is in
 - `handoff/`: handoff template, change log for the frozen contract, time log
 - `report/`, `poster/`: report and the one-slide poster
 
-**Status:** core (N1 to N9) and coherent reads (D12) done and tested on loopback (44 tests), reviewed by two independent audits and fixed. Handoff `handoff/HANDOFF-core.md` awaiting acceptance. No network transport yet.
+**Status (Tue Dec 1, evening):** core (N1 to N9), coherent reads (D12) and the config-table app (N11) are done and tested on loopback (44 tests), and have been through two independent reviews. The core handoff `handoff/HANDOFF-core.md` is waiting for both teammates to accept it. There is no network transport yet. Per-package status: PLAN.md section 6.8.
 
 ## Team and ownership
 
@@ -28,9 +28,12 @@ Work packages and hours are in PLAN.md section 6. Log your own hours in
 - Work on the `mini2-handoff` branch. Commit small, with messages in the style
   of mini1 ("Add ...", "Fix ...", "Update ...").
 - Only edit files in your own area. The shared contract (`work/include/shmem.h`,
-  `work/include/pgasnet/pgx.h`, `work/src/transport.h`) is frozen after
-  Tue Dec 1 noon. Changes need all three of us and a line in
-  `handoff/CHANGELOG-contract.md`.
+  `work/include/pgasnet/pgx.h`, `work/src/transport.h`) is **draft v2**: it freezes
+  when both teammates have read it and agreed. After that, changes need all three
+  of us and a line in `handoff/CHANGELOG-contract.md`.
+- Backends go in `work/src/transport_<name>.cpp`. The single-PE stand-in in `work/stub/`
+  drops out of the build by itself. Apps go in `work/apps/`, tests in `work/tests/`:
+  CMake builds every `*.cpp` there.
 - Raw benchmark CSVs go in `work/data/` and are tracked (the repo-wide `*.csv`
   ignore is overridden for this folder).
 - No build outputs and no third-party libraries in git.
@@ -55,7 +58,9 @@ From `Minis/mini2/work` (CMake 3.20+, clang 16+ or gcc 13+, not Apple's clang):
 ```bash
 cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"
 cmake --build build -j
-./build/pgasnet_tests
+./build/pgasnet_tests                     # 44 tests
+ctest --test-dir build                    # the tests plus the demo app
+./build/config_table --loopback 4 --mode cached   # demo: 4 PEs as threads
 ```
 
 Options: `-DPGASNET_SANITIZE=address|thread`, `-DPGASNET_TRACE=ON`, `-DPGASNET_WERROR=OFF`.
@@ -65,12 +70,14 @@ Use a separate build folder for each. Details are in `handoff/HANDOFF-core.md`.
 
 - [x] Contract headers drafted (N1)
 - [x] Config-table app (N11), runs on loopback
-- [ ] Contract headers frozen (Tue Dec 1 noon)
-- [ ] H1 core handoff accepted
+- [x] Core (N1 to N9), coherent reads (D12), handoff H1 written
+- [ ] Contract v2 read and agreed by both teammates (freeze)
+- [ ] H1 core handoff accepted by both
 - [ ] H2 transport handoff accepted
 - [ ] H3 eval-kit handoff accepted (H4 gRPC if kept)
 - [ ] Router session A (3 PEs across the three laptops)
 - [ ] Router session B (benchmarks)
 - [ ] Rules table, OCE table, claims ledger, `citations.md`
 - [ ] Report, poster, demo
-- [ ] `INSTALL.md` verified on a clean machine, zip built and uploaded to Canvas
+- [ ] `INSTALL.md` written (draft from Setup and Build above) and verified on a clean machine
+- [ ] Zip built and uploaded to Canvas
