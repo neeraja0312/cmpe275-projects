@@ -16,7 +16,7 @@ Not accepted yet. Each receiver runs section 8 and signs at the bottom.
 | N7 | Loopback fabric (`pgasnet/loopback.h`): N PEs as threads of one process, kill switch, optional delayed non-blocking puts | Done |
 | N8 | Core tests | Done: 44 tests |
 | N9 | This document | Done |
-| N11 | Config-table app | Not started |
+| N11 | Config-table app (`work/apps/config_table.cpp`): operator updates a table, services read it three ways (validated cache, seqlock, RPC), every read self-checked | Done, runs on loopback; `--real` mode untested until a transport exists |
 | N12 to N14 | Report sections, demo lead, poster | Not started |
 
 Not part of the core on purpose: the TCP backend and `ConfigFromEnv` / `MakeTransport` (M1 to M5), the gRPC backend (W2).
@@ -36,7 +36,7 @@ cmake --build build -j
 ```
 
 Outputs: `build/libpgasnet.a`, `build/libpgasnet.dylib` (`.so` on Linux). Apple's clang is refused by CMake on purpose.
-Every `tests/*.cpp` is picked up automatically. `-DPGASNET_WITH_GRPC=ON` includes `src/transport_grpc*.cpp`, which are left out by default.
+Every `tests/*.cpp` is picked up automatically, and every `apps/*.cpp` becomes an executable of the same name (teammates: put the rate-limiter and work-claim apps there). `ctest --test-dir build` also runs the config-table app in its three modes. `-DPGASNET_WITH_GRPC=ON` includes `src/transport_grpc*.cpp`, which are left out by default.
 
 Optional builds (use separate folders):
 - `-DPGASNET_SANITIZE=address` (ASan + UBSan) or `thread` (TSan). Do not benchmark with these.
@@ -105,6 +105,8 @@ Results on macOS arm64:
 - AddressSanitizer + UBSan, ThreadSanitizer, `-DPGASNET_TRACE=ON` and GCC 16: all 44/44.
 - Mutation checks: breaking `fetch_add` atomicity, the barrier wait, free-block coalescing, the seqlock's version re-check and writer turn-taking, the barrier's quiet, the blocking flag, the null-`old` fix, the one-time Shutdown, the heap granule, and `pgx_call` aborting each made a test fail. The `memmove` fix is only visible under AddressSanitizer.
 
+Demo app: `./build/config_table --loopback 4 --mode cached|seqlock|rpc` (see the header comment of `apps/config_table.cpp`). With a transport, run one process per PE with `--real`. Its `ns_per_read` on loopback measures thread contention, not network cost.
+
 Review: the requirements audit and the end-to-end review of this code are summarized in `CHANGELOG-contract.md`; the findings that changed the contract are fixed.
 
 **Not tested:** any real network (the loopback applies operations on the caller's thread, so it says nothing about TCP ordering or latency), 4-byte atomics against a real peer of different endianness, WSL2/Linux, large PE counts beyond 16, and malloc calls with different sizes on different PEs (undefined, not detected).
@@ -167,6 +169,7 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 | N8 | 5 | |
 | Review fixes | n/a | |
 | N9 | 2 | |
+| N11 | 4 | |
 
 ---
 

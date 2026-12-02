@@ -96,6 +96,7 @@ class PeerEndpoint final : public Transport {
   }
 
   Err Flush(int pe) {
+    if (!f_->delay()) return PGX_OK;  // nothing is ever queued
     std::lock_guard<std::mutex> lk(mu_);
     std::vector<Pending>& q = pending_[pe];
     OpHandler* h = f_->Target(pe);

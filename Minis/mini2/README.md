@@ -64,6 +64,7 @@ Use a separate build folder for each. Details are in `handoff/HANDOFF-core.md`.
 ## Checklist
 
 - [x] Contract headers drafted (N1)
+- [x] Config-table app (N11), runs on loopback
 - [ ] Contract headers frozen (Tue Dec 1 noon)
 - [ ] H1 core handoff accepted
 - [ ] H2 transport handoff accepted
