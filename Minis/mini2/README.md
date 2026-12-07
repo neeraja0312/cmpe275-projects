@@ -28,8 +28,8 @@ The assignment is in [mini2-dist-memory.md](mini2-dist-memory.md). The question 
 
 ```
 Minis/mini2/
-├── README.md, mini2-dist-memory.md      this file, the assignment
-├── INSTALL.md                           (added at submission)
+├── README.md, INSTALL.md                project overview and setup guide
+├── mini2-dist-memory.md                 the assignment
 ├── report/, poster/                     report and one-slide poster
 └── work/
     ├── include/    public headers: shmem.h, pgasnet/pgx.h, pgasnet/loopback.h
@@ -58,7 +58,7 @@ ctest --test-dir build                             # the tests plus the demo app
 This produces `build/libpgasnet.a` and `build/libpgasnet.dylib` (`.so` on Linux).
 Options (use a separate build folder for each): `-DPGASNET_SANITIZE=address|thread`, `-DPGASNET_TRACE=ON` (per-operation timestamps), `-DPGASNET_WITH_GRPC=ON`, `-DPGASNET_WERROR=OFF`.
 
-To run PEs as separate processes (with a network transport), set `PGASNET_PEERS` to a file of `rank host:port` lines and `PGASNET_RANK` to this process's rank, and optionally `SHMEM_SYMMETRIC_SIZE` (bytes) and `PGASNET_TIMEOUT_MS`.
+For the complete three-device setup, see [INSTALL.md](INSTALL.md). The `work/scripts/run_pe.sh` wrapper configures `PGASNET_PEERS`, `PGASNET_RANK`, the heap size, and the timeout before starting one PE.
 
 ## Tests
 
@@ -66,4 +66,4 @@ Automated tests cover the allocator, bounds and alignment checks, put/get for ev
 
 ## Status
 
-The core library, its loopback test fabric and the tests are complete and pass on macOS. The TCP transport, the cross-host measurements, the report and the poster are in progress; this file is updated as they land.
+The C++ core, loopback test fabric, TCP transport, and local tests are implemented. A two-process TCP smoke test passes locally; the final three-device run requires the actual device IP addresses and firewall configuration.

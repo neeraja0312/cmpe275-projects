@@ -1,0 +1,4 @@
+# Two PE smoke test on one machine.
+0 127.0.0.1:5100
+1 127.0.0.1:5101
+

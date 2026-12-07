@@ -1,0 +1,6 @@
+# Copy this file to peers.txt and replace the addresses with the devices' LAN addresses.
+# Every device must use the identical file.
+0 192.168.1.10:5100
+1 192.168.1.11:5100
+2 192.168.1.12:5100
+
