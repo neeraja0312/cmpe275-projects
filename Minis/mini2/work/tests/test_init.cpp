@@ -53,10 +53,15 @@ TEST(init_reports_bad_configuration) {
   CHECK_ERR(PGX_ERR_ARG);
   CHECK(shmem_my_pe() == -1);
   ClearEnv();
-  setenv("PGASNET_PEERS", "/nonexistent/peers", 1);  // peers need a transport backend, none is built in
+  setenv("PGASNET_PEERS", "/nonexistent/peers", 1);  // a peer list without a rank
+  shmem_init();
+  CHECK_ERR(PGX_ERR_ARG);
+  CHECK(shmem_my_pe() == -1);
+  setenv("PGASNET_RANK", "0", 1);  // a rank, but the peer file does not exist
   shmem_init();
   CHECK_ERR(PGX_ERR_UNREACHABLE);
   CHECK(shmem_my_pe() == -1);
+  unsetenv("PGASNET_RANK");
   ClearEnv();
 }
 
