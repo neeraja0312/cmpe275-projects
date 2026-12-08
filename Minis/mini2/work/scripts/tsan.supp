@@ -1,0 +1,3 @@
+# The seqlock reads a payload while a writer may be changing it, then discards the copy if the version moved
+# (src/seqlock.cpp). ThreadSanitizer sees the race, which is by design.
+race:seqlock.cpp
