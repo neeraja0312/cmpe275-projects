@@ -1,0 +1,66 @@
+date: 2026-12-07T23:18:12-08:00
+host: DhruvsG15  kernel: Linux 6.18.58.1-microsoft-standard-WSL2
+os: Ubuntu 26.04.1 LTS
+compiler: g++-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0  cmake: cmake version 4.2.3
+commit: ff845ac
+
+command: bash scripts/run_tests.sh 
+== release
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build
+    Start 1: core
+1/4 Test #1: core .............................   Passed    7.82 sec
+    Start 2: config_table_cached
+2/4 Test #2: config_table_cached ..............   Passed    0.03 sec
+    Start 3: config_table_seqlock
+3/4 Test #3: config_table_seqlock .............   Passed    0.03 sec
+    Start 4: config_table_rpc
+4/4 Test #4: config_table_rpc .................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   8.09 sec
+pe=3 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.5
+pe=5 jobs=20000 won=3335 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.6
+pe=1 jobs=20000 won=6593 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.6
+pe=0 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=0.6
+pe=2 jobs=20000 won=73 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.9
+pe=4 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.6
+60 tests, 0 failed checks
+[rank 0] pe=0 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=218.2
+[rank 1] pe=1 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=215.6
+[rank 0] pe=0 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=304.3
+[rank 1] pe=1 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=314.5
+[rank 2] pe=2 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=293.1
+[rank 0] pe=0 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=356.3
+[rank 1] pe=1 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=349.4
+[rank 2] pe=2 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=365.9
+[rank 3] pe=3 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=354.6
+[rank 4] pe=4 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=344.0
+[rank 5] pe=5 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=348.1
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=563643
+[rank 2] pe=2 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=531456
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=1469031
+[rank 2] pe=2 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=1602114
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=8 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=607965
+[rank 2] pe=2 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=8 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=570738
+-- netcheck truncate
+[rank 0] pe=0 truncate: ok
+[rank 1] pe=1 truncate: ok
+[rank 2] pe=2 truncate: ok
+-- netcheck bulk
+[rank 0] pe=0 bulk of 8388608 bytes per peer took 179 ms
+[rank 0] pe=0 bulk: ok
+[rank 1] pe=1 bulk of 8388608 bytes per peer took 175 ms
+[rank 1] pe=1 bulk: ok
+[rank 2] pe=2 bulk of 8388608 bytes per peer took 170 ms
+[rank 2] pe=2 bulk: ok
+-- netcheck death
+[rank 0] pe=0 operations on survivor 1: 3560, failed: 0
+[rank 0] pe=0 death: ok
+[rank 1] pe=1 operations on survivor 0: 3582, failed: 0
+[rank 1] pe=1 death: ok
+ALL PASSED
+exit status: 0

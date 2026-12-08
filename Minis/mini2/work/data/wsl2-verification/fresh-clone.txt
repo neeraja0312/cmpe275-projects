@@ -1,0 +1,11 @@
+date: 2026-12-07T23:21:29-08:00
+host: DhruvsG15  kernel: Linux 6.18.58.1-microsoft-standard-WSL2
+os: Ubuntu 26.04.1 LTS
+compiler: g++-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0  cmake: cmake version 4.2.3
+commit: ff845ac
+
+command: git clone --branch mini2-handoff --single-branch <repo> fresh-check, then INSTALL.md section 3 (Linux)
+clone exit status: 0
+cloned commit: ff845ac Add structured router session terminal results
+build exit status: 0
+60 tests, 0 failed checks

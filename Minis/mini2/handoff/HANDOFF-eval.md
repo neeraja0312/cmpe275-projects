@@ -1,19 +1,39 @@
 # Handoff: evaluation (Dhruv to Neeraja and Vandan)
 
-Not accepted yet. State on Mon Dec 7, tested on WSL2 (Ubuntu, g++ 13) on one machine.
+Not accepted yet. State on Mon Dec 7, late evening, after the three-laptop session.
 
 ## 1. What is done and what is not
 
 | Item | State |
 |---|---|
-| Benchmark harness and experiments E1, E2, E3, E4, E5, E10 (`work/bench/bench_pgas.cpp`, `harness.h`) | written; **no result set recorded yet** |
-| TCP echo and central-server baselines (`work/bench/baseline.cpp`) | written; **not yet run** |
+| Benchmark harness and experiments E1, E2, E3, E4, E5, E10 (`work/bench/bench_pgas.cpp`, `harness.h`) | done; cross-host CSVs recorded in `work/data/cross-e*.csv` (not yet analysed) |
+| TCP echo and central-server baselines (`work/bench/baseline.cpp`) | written; **no recorded results**, so E5 has no central-server side yet |
 | Ordering and correctness tests (`work/tests/test_litmus.cpp`, `test_veracity.cpp`) | done, passing |
-| Work-claim app (`work/apps/workclaim.cpp`) | done, passes on loopback and as separate processes |
-| Network correctness checks (`work/apps/netcheck.cpp`) | done |
-| Scripts (`work/scripts/`) | `run_tests.sh`, `run_local.sh` run; `run_bench.sh` and `plot.py` **not yet run end to end** |
+| Work-claim app (`work/apps/workclaim.cpp`) | done; passed across the three laptops |
+| Network correctness checks (`work/apps/netcheck.cpp`) | done; see `ROUTER-SESSION-RESULTS.md` |
+| Scripts (`work/scripts/`) | `run_tests.sh`, `run_local.sh` run on WSL2; `run_bench.sh` and `plot.py` run on macOS (Neeraja), **not on WSL2** |
 | Rules table (`RULES-TABLE.md`) | **not written**; the `R-...` names in the two new test files refer to it |
-| Report sections, hours log, three-laptop run, gRPC | **not done** |
+| Report sections, hours log, gRPC | **not done** |
+
+### WSL2 verification at commit `ff845ac` (logs in `work/data/wsl2-verification/`)
+
+Ubuntu 26.04.1, g++ 13.4.0, Windows laptop.
+
+| Run | Result |
+|---|---|
+| `run_tests.sh` | pass: 60/60 tests, ctest 4/4, network checks |
+| AddressSanitizer + UBSan | pass: 60/60, ctest 4/4 |
+| ThreadSanitizer | **fail: 59/60, ctest 3/4** (one data race report, below). The script stops there, so the TSan network checks did not run |
+| Fresh clone, built as in `INSTALL.md` section 3 | pass: 60/60 |
+
+**Open: the TSan report.** In `tcp_data_atomics_barrier_across_four_processes`, a worker thread sending a large get reply from the heap (`transport_tcp.cpp:546`) races with the reader thread receiving a later put into the same memory. The test issues that put only after the get has returned, so the likely explanation is a false positive (ThreadSanitizer cannot see ordering that passes through another process). **Not proven.**
+
+### Notes on the three-laptop session
+
+- My laptop (rank 2, WSL2 mirrored networking) negotiated **100 Mbps**, not gigabit. This affects every number that includes rank 2 (E3, E4 and the demo timings), not the Mac-to-Mac ones (E1, E2, E5, E10).
+- My Ethernet link disconnected once during the session (Windows log, 22:41:27).
+- `bench_pgas` does not check that all PEs were started with the same `--max-ops`. A mismatch in E3 shows up as a false "lost updates" failure.
+- My terminal output is in `work/data/session-rank2.txt`, including the failed attempts.
 
 ## 2. Run
 
@@ -34,6 +54,6 @@ bash scripts/run_bench.sh              # co-located results into data/<host>-<da
 4. **`tcp_dead_peer_reports_errors_survivors_keep_working` failed once under TSan**, then passed 20 times alone and in the next full run. Cause not investigated. *Likely cause: the test slept a fixed 200 ms and then assumed PE2 was already dead, which a slow sanitizer run can miss. The test now waits until the death is noticed before asserting.*
 5. **`run_tests.sh --sanitize` currently exits 1**: in the TSan build, `netcheck` processes exit 66 with a "thread leak" report. The unit tests and ctest pass there. Cause not investigated. *Cause: in the `death` check the survivors called `_exit` without `shmem_finalize`, and TSan intercepts `_exit` and checks for unjoined threads. They now call `shmem_finalize` first (it fails at once because the dead PE is known). Zero leak reports in 3 runs.*
 
-Release and ASan+UBSan: ctest 4/4 and 60/60 tests pass.
+The current verification results are in section 1.
 
 The problems first found in the transport's original version (missing `TCP_NODELAY`, failures spreading to healthy peers, lost truncated replies, endless `accept`) are covered by Neeraja's fix, see `REVIEW-transport.md`.
