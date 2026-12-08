@@ -1,0 +1,283 @@
+date: 2026-12-07T23:18:46-08:00
+host: DhruvsG15  kernel: Linux 6.18.58.1-microsoft-standard-WSL2
+os: Ubuntu 26.04.1 LTS
+compiler: g++-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0  cmake: cmake version 4.2.3
+commit: ff845ac
+
+command: bash scripts/run_tests.sh --sanitize
+== release
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build
+    Start 1: core
+1/4 Test #1: core .............................   Passed    7.79 sec
+    Start 2: config_table_cached
+2/4 Test #2: config_table_cached ..............   Passed    0.03 sec
+    Start 3: config_table_seqlock
+3/4 Test #3: config_table_seqlock .............   Passed    0.03 sec
+    Start 4: config_table_rpc
+4/4 Test #4: config_table_rpc .................   Passed    0.03 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   8.05 sec
+pe=1 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.5
+pe=4 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.5
+pe=3 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.5
+pe=2 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.5
+pe=0 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=0.6
+pe=5 jobs=20000 won=3335 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.5
+60 tests, 0 failed checks
+[rank 0] pe=0 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=250.4
+[rank 1] pe=1 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=249.1
+[rank 0] pe=0 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=288.7
+[rank 1] pe=1 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=304.0
+[rank 2] pe=2 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=310.1
+[rank 0] pe=0 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=334.5
+[rank 1] pe=1 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=330.0
+[rank 2] pe=2 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=336.0
+[rank 3] pe=3 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=347.4
+[rank 4] pe=4 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=346.5
+[rank 5] pe=5 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=331.4
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=609295
+[rank 2] pe=2 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=620309
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=1633590
+[rank 2] pe=2 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=1527507
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=9 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=588091
+[rank 2] pe=2 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=9 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=552994
+-- netcheck truncate
+[rank 0] pe=0 truncate: ok
+[rank 1] pe=1 truncate: ok
+[rank 2] pe=2 truncate: ok
+-- netcheck bulk
+[rank 0] pe=0 bulk of 8388608 bytes per peer took 187 ms
+[rank 0] pe=0 bulk: ok
+[rank 1] pe=1 bulk of 8388608 bytes per peer took 187 ms
+[rank 1] pe=1 bulk: ok
+[rank 2] pe=2 bulk of 8388608 bytes per peer took 179 ms
+[rank 2] pe=2 bulk: ok
+-- netcheck death
+[rank 0] pe=0 operations on survivor 1: 3441, failed: 0
+[rank 0] pe=0 death: ok
+[rank 1] pe=1 operations on survivor 0: 3519, failed: 0
+[rank 1] pe=1 death: ok
+== AddressSanitizer + UBSan
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build-asan
+    Start 1: core
+1/4 Test #1: core .............................   Passed    8.31 sec
+    Start 2: config_table_cached
+2/4 Test #2: config_table_cached ..............   Passed    0.20 sec
+    Start 3: config_table_seqlock
+3/4 Test #3: config_table_seqlock .............   Passed    0.24 sec
+    Start 4: config_table_rpc
+4/4 Test #4: config_table_rpc .................   Passed    0.24 sec
+
+100% tests passed, 0 tests failed out of 4
+
+Total Test time (real) =   9.15 sec
+pe=1 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=13.2
+pe=3 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=9.2
+pe=5 jobs=20000 won=3335 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=8.8
+pe=2 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=8.8
+pe=4 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=9.0
+pe=0 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=9.4
+-----------------------------------------------------
+Suppressions used:
+  count      bytes template
+      1          8 sync_nbi_put_is_invisible_until_quiet
+-----------------------------------------------------
+
+60 tests, 0 failed checks
+[rank 0] pe=0 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=255.3
+[rank 1] pe=1 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=255.9
+[rank 0] pe=0 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=337.3
+[rank 1] pe=1 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=305.0
+[rank 2] pe=2 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=306.4
+[rank 0] pe=0 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=388.6
+[rank 1] pe=1 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=391.8
+[rank 2] pe=2 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=387.9
+[rank 3] pe=3 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=399.2
+[rank 4] pe=4 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=365.3
+[rank 5] pe=5 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=392.8
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=700872
+[rank 2] pe=2 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=662046
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=1679670
+[rank 2] pe=2 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=1753492
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=7 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=794690
+[rank 2] pe=2 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=7 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=739488
+-- netcheck truncate
+[rank 0] pe=0 truncate: ok
+[rank 1] pe=1 truncate: ok
+[rank 2] pe=2 truncate: ok
+-- netcheck bulk
+[rank 0] pe=0 bulk of 8388608 bytes per peer took 221 ms
+[rank 0] pe=0 bulk: ok
+[rank 1] pe=1 bulk of 8388608 bytes per peer took 224 ms
+[rank 1] pe=1 bulk: ok
+[rank 2] pe=2 bulk of 8388608 bytes per peer took 220 ms
+[rank 2] pe=2 bulk: ok
+-- netcheck death
+[rank 0] pe=0 operations on survivor 1: 3674, failed: 0
+[rank 0] pe=0 death: ok
+[rank 1] pe=1 operations on survivor 0: 3693, failed: 0
+[rank 1] pe=1 death: ok
+== ThreadSanitizer
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build-tsan
+    Start 1: core
+1/4 Test #1: core .............................***Failed    9.80 sec
+contract_transport_sees_what_it_was_promised ok (0 ms)
+heap_blocks_are_symmetric_across_pes         ok (2 ms)
+heap_free_reuses_and_coalesces               ok (1 ms)
+heap_failure_modes                           ok (1 ms)
+heap_calloc_zeroes_reused_memory             ok (1 ms)
+heap_zero_size_and_accessibility             ok (1 ms)
+heap_single_pe_needs_no_peers                ok (0 ms)
+heap_size_is_rounded_to_a_fixed_granule      ok (1 ms)
+init_single_pe_from_environment              ok (0 ms)
+init_reports_bad_configuration               ok (0 ms)
+init_abort_mode_is_the_default_and_aborts    ok (5 ms)
+litmus_fence_does_not_order_across_targets   ok (2 ms)
+litmus_quiet_orders_across_targets           ok (1 ms)
+litmus_puts_to_one_target_apply_in_issue_order ok (1 ms)
+litmus_message_passing_with_atomic_flag      ok (19 ms)
+litmus_quiet_completes_puts_to_all_targets   ok (3 ms)
+litmus_quiet_reports_a_put_to_a_dead_peer    ok (1 ms)
+ops_put_get_every_pair_and_size              ok (9 ms)
+ops_typed_variants_and_nbi                   ok (1 ms)
+ops_local_fast_path_matches_remote_semantics ok (1 ms)
+ops_atomic_counter_under_contention          ok (13 ms)
+ops_cas_lock_gives_mutual_exclusion          ok (14 ms)
+ops_int_atomics_and_legacy_names             ok (1 ms)
+ops_argument_errors                          ok (1 ms)
+ops_use_before_init_and_double_init          ok (0 ms)
+ops_error_strings_cover_every_code           ok (0 ms)
+ops_trace_dump                               ok (1 ms)
+ops_local_overlapping_copy_behaves_like_memmove ok (0 ms)
+ops_last_error_is_cleared_by_a_successful_call ok (1 ms)
+ops_wait_until_accepts_volatile_flags        ok (0 ms)
+ops_strerror_accepts_any_integer             ok (0 ms)
+rpc_local_and_remote_calls                   ok (2 ms)
+rpc_errors                                   ok (1 ms)
+rpc_handler_can_use_one_sided_api_on_its_own_heap ok (2 ms)
+rpc_not_available_before_init                ok (0 ms)
+rpc_and_seqlock_errors_never_abort           ok (0 ms)
+seq_readers_never_see_torn_snapshots         ok (0 ms)
+seq_cache_hits_until_the_block_changes       ok (1 ms)
+seq_errors_and_stuck_writer                  ok (201 ms)
+sync_barrier_holds_everyone_until_all_arrive ok (50 ms)
+sync_barrier_makes_prior_puts_visible        ok (5 ms)
+sync_fence_orders_data_before_flag           ok (14 ms)
+sync_wait_until_all_comparisons              ok (0 ms)
+sync_wait_until_is_woken_by_a_remote_put     ok (51 ms)
+sync_wait_until_times_out                    ok (101 ms)
+sync_dead_peer_fails_operations_and_barrier  ok (1 ms)
+sync_barrier_times_out_when_a_peer_never_arrives ok (154 ms)
+sync_nbi_put_is_invisible_until_quiet        ok (1 ms)
+sync_barrier_all_completes_nbi_puts_but_sync_all_does_not ok (3 ms)
+sync_blocking_put_is_ordered_after_earlier_nbi_puts_to_the_same_pe ok (1 ms)
+==================
+WARNING: ThreadSanitizer: data race (pid=5972)
+  Write of size 8 at 0x7fffec100000 by thread T116:
+    #0 recv ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:6916 (libtsan.so.2+0x7c029) (BuildId: 66d37dc704b813df6c813b77217284deb43a0042)
+    #1 recv /usr/include/x86_64-linux-gnu/bits/socket2.h:42 (pgasnet_tests+0x2e067) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #2 RecvAll /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:131 (pgasnet_tests+0x2e067)
+    #3 HandleRequest /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:514 (pgasnet_tests+0x3c471) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #4 Reader /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:593 (pgasnet_tests+0x3d9cd) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #5 operator() /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:298 (pgasnet_tests+0x3d9cd)
+    #6 __invoke_impl<void, pgx::(anonymous namespace)::TcpTransport::Start()::<lambda()> > /usr/include/c++/13/bits/invoke.h:61 (pgasnet_tests+0x3d9cd)
+    #7 __invoke<pgx::(anonymous namespace)::TcpTransport::Start()::<lambda()> > /usr/include/c++/13/bits/invoke.h:96 (pgasnet_tests+0x3d9cd)
+    #8 _M_invoke<0> /usr/include/c++/13/bits/std_thread.h:292 (pgasnet_tests+0x3d9cd)
+    #9 operator() /usr/include/c++/13/bits/std_thread.h:299 (pgasnet_tests+0x3d9cd)
+    #10 _M_run /usr/include/c++/13/bits/std_thread.h:244 (pgasnet_tests+0x3d9cd)
+    #11 <null> <null> (libstdc++.so.6+0xf5ef8) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+
+  Previous read of size 8 at 0x7fffec100000 by thread T121 (mutexes: write M0):
+    #0 send ../../../../src/libsanitizer/sanitizer_common/sanitizer_common_interceptors.inc:6954 (libtsan.so.2+0x7c329) (BuildId: 66d37dc704b813df6c813b77217284deb43a0042)
+    #1 SendAll /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:105 (pgasnet_tests+0x312e6) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #2 operator() /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:546 (pgasnet_tests+0x312e6)
+    #3 __invoke_impl<void, pgx::(anonymous namespace)::TcpTransport::HandleRequest(const std::shared_ptr<Peer>&, const pgx::(anonymous namespace)::WireHeader&)::<lambda()>&> /usr/include/c++/13/bits/invoke.h:61 (pgasnet_tests+0x312e6)
+    #4 __invoke_r<void, pgx::(anonymous namespace)::TcpTransport::HandleRequest(const std::shared_ptr<Peer>&, const pgx::(anonymous namespace)::WireHeader&)::<lambda()>&> /usr/include/c++/13/bits/invoke.h:111 (pgasnet_tests+0x312e6)
+    #5 _M_invoke /usr/include/c++/13/bits/std_function.h:290 (pgasnet_tests+0x312e6)
+    #6 std::function<void ()>::operator()() const /usr/include/c++/13/bits/std_function.h:591 (pgasnet_tests+0x33409) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #7 operator() /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:629 (pgasnet_tests+0x33409)
+    #8 __invoke_impl<void, pgx::(anonymous namespace)::TcpTransport::Dispatch(std::function<void()>)::<lambda()> > /usr/include/c++/13/bits/invoke.h:61 (pgasnet_tests+0x33409)
+    #9 __invoke<pgx::(anonymous namespace)::TcpTransport::Dispatch(std::function<void()>)::<lambda()> > /usr/include/c++/13/bits/invoke.h:96 (pgasnet_tests+0x33409)
+    #10 _M_invoke<0> /usr/include/c++/13/bits/std_thread.h:292 (pgasnet_tests+0x33409)
+    #11 operator() /usr/include/c++/13/bits/std_thread.h:299 (pgasnet_tests+0x33409)
+    #12 _M_run /usr/include/c++/13/bits/std_thread.h:244 (pgasnet_tests+0x33409)
+    #13 <null> <null> (libstdc++.so.6+0xf5ef8) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+
+  Mutex M0 (0x721800000258) created at:
+    #0 pthread_mutex_lock ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1424 (libtsan.so.2+0x5c00a) (BuildId: 66d37dc704b813df6c813b77217284deb43a0042)
+    #1 __gthread_mutex_lock /usr/include/x86_64-linux-gnu/c++/13/bits/gthr-default.h:749 (pgasnet_tests+0x31a1a) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #2 std::mutex::lock() /usr/include/c++/13/bits/std_mutex.h:113 (pgasnet_tests+0x31a1a)
+    #3 std::lock_guard<std::mutex>::lock_guard(std::mutex&) /usr/include/c++/13/bits/std_mutex.h:249 (pgasnet_tests+0x31a1a)
+    #4 Send /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:379 (pgasnet_tests+0x31a1a)
+    #5 SignalBarrier /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:255 (pgasnet_tests+0x31a1a)
+    #6 pgx::Runtime::Barrier(bool) /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/runtime.cpp:303 (pgasnet_tests+0x2b79d) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #7 pgx::Runtime::Malloc(unsigned long, bool, pgx_err*) /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/runtime.cpp:172 (pgasnet_tests+0x2beff) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #8 HeapAlloc /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/api.cpp:161 (pgasnet_tests+0x211b6) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #9 shmem_calloc /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/api.cpp:167 (pgasnet_tests+0x211b6)
+    #10 DataBody /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_tcp.cpp:103 (pgasnet_tests+0x1a2d7) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #11 RunProcesses /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_tcp.cpp:56 (pgasnet_tests+0x1d5ee) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #12 tcp_data_atomics_barrier_across_four_processes /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_tcp.cpp:219 (pgasnet_tests+0x1d99a) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #13 main /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_main.cpp:15 (pgasnet_tests+0xae3b) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+
+  Thread T116 (tid=5980, running) created by main thread at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1078 (libtsan.so.2+0x5cb02) (BuildId: 66d37dc704b813df6c813b77217284deb43a0042)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xf5ff0) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+    #2 pgx::Runtime::SetTransport(std::unique_ptr<pgx::Transport, std::default_delete<pgx::Transport> >) /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/runtime.h:34 (pgasnet_tests+0x253e0) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #3 shmem_init /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/api.cpp:117 (pgasnet_tests+0x253e0)
+    #4 RunProcesses /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_tcp.cpp:53 (pgasnet_tests+0x1d5bb) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #5 tcp_data_atomics_barrier_across_four_processes /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_tcp.cpp:219 (pgasnet_tests+0x1d99a) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #6 main /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_main.cpp:15 (pgasnet_tests+0xae3b) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+
+  Thread T121 (tid=5997, running) created by thread T116 at:
+    #0 pthread_create ../../../../src/libsanitizer/tsan/tsan_interceptors_posix.cpp:1078 (libtsan.so.2+0x5cb02) (BuildId: 66d37dc704b813df6c813b77217284deb43a0042)
+    #1 std::thread::_M_start_thread(std::unique_ptr<std::thread::_State, std::default_delete<std::thread::_State> >, void (*)()) <null> (libstdc++.so.6+0xf5ff0) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+    #2 HandleRequest /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:531 (pgasnet_tests+0x3d09c) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #3 Reader /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:593 (pgasnet_tests+0x3d9cd) (BuildId: 91f6d99a224f0730e57e0dbd3aa473cbaa06311f)
+    #4 operator() /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/src/transport_tcp.cpp:298 (pgasnet_tests+0x3d9cd)
+    #5 __invoke_impl<void, pgx::(anonymous namespace)::TcpTransport::Start()::<lambda()> > /usr/include/c++/13/bits/invoke.h:61 (pgasnet_tests+0x3d9cd)
+    #6 __invoke<pgx::(anonymous namespace)::TcpTransport::Start()::<lambda()> > /usr/include/c++/13/bits/invoke.h:96 (pgasnet_tests+0x3d9cd)
+    #7 _M_invoke<0> /usr/include/c++/13/bits/std_thread.h:292 (pgasnet_tests+0x3d9cd)
+    #8 operator() /usr/include/c++/13/bits/std_thread.h:299 (pgasnet_tests+0x3d9cd)
+    #9 _M_run /usr/include/c++/13/bits/std_thread.h:244 (pgasnet_tests+0x3d9cd)
+    #10 <null> <null> (libstdc++.so.6+0xf5ef8) (BuildId: 3a7a8c6bd922e6314edb7a710fdc0293265c2c42)
+
+SUMMARY: ThreadSanitizer: data race /usr/include/x86_64-linux-gnu/bits/socket2.h:42 in recv
+==================
+ThreadSanitizer: reported 1 warnings
+  PE0 did not finish cleanly (status 16896)
+  FAIL /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/tests/test_tcp.cpp:74: ok
+tcp_data_atomics_barrier_across_four_processes FAILED (1696 ms)
+tcp_fence_orders_data_before_flag            ok (1537 ms)
+tcp_remote_procedures_truncation_and_reentrant_handler ok (28 ms)
+tcp_dead_peer_does_not_fail_calls_to_healthy_peers ok (2032 ms)
+tcp_dead_peer_reports_errors_survivors_keep_working ok (347 ms)
+tcp_idle_connection_survives_a_short_deadline ok (2538 ms)
+veracity_counters_lose_no_updates            ok (118 ms)
+veracity_all_to_all_checksums                ok (182 ms)
+veracity_large_transfers                     ok (555 ms)
+veracity_token_ring                          ok (13 ms)
+60 tests, 1 failed checks
+
+    Start 2: config_table_cached
+2/4 Test #2: config_table_cached ..............   Passed    0.18 sec
+    Start 3: config_table_seqlock
+3/4 Test #3: config_table_seqlock .............   Passed    0.20 sec
+    Start 4: config_table_rpc
+4/4 Test #4: config_table_rpc .................   Passed    0.29 sec
+
+75% tests passed, 1 tests failed out of 4
+
+Total Test time (real) =  10.64 sec
+
+The following tests FAILED:
+	  1 - core (Failed)
+Errors while running CTest
+exit status: 8

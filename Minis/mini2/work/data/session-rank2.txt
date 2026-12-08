@@ -1,0 +1,14 @@
+pe=2 mode=cached bytes=4096 reads=10001 cache_hits=10000 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=712141
+pe=2 mode=seqlock bytes=4096 reads=10001 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=2334383
+pe=2 mode=rpc bytes=4096 reads=10001 cache_hits=0 generations_seen=32 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=964428
+pe=2 jobs=600 won=182 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=695.4
+pe=2 truncate: ok
+pe=2 bulk of 8388608 bytes per peer took 11991 ms
+pe=2 bulk: ok
+pgasnet: failed to connect/handshake peer 1 (Transport endpoint is not connected)
+pgasnet: shmem_init failed: peer unreachable
+pgasnet: shmem_barrier_all failed: peer unreachable
+pgasnet: shmem_barrier_all failed: peer unreachable
+pgasnet: shmem_barrier_all failed: peer unreachable
+pe=2 mode=cached bytes=4096 reads=10001 cache_hits=10000 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=675217
+pgasnet: shmem_barrier_all failed: peer unreachable
