@@ -19,6 +19,7 @@
 | `netcheck bulk` (8 MiB) | **PASS** all ranks |
 | `netcheck death` | **PASS** ranks 0 & 1; rank 2 log truncated (rank 2 expected to exit) |
 | Cross-host `bench_pgas` | **PASS** (CSVs committed); early rank-0-only e1 attempts **failed** (superseded) |
+| Cross-host `ratelimit --real` E9 | **PASS** (700+241+59=1000 accepted, 0 errors, rank 0 `total_ok=1`) |
 
 ---
 
@@ -176,6 +177,14 @@ Files on `mini2-handoff` @ `c1248e5`:
 | `work/data/cross-e10.csv` | Atomics vs RPC |
 
 Scope: `cross-host`, hosts label `macA+macB+win`, `npes=3` in CSV headers.
+
+## Cross-host E9 rate limiter
+
+The three ranks ran `ratelimit --real --limit 1000 --requests 700` concurrently. The
+per-rank outputs and commands are preserved in
+`work/data/e9-ratelimit-cross-host-2026-12-07.txt`. The accepted counts were 700,
+241, and 59, for exactly 1000 accepted requests, with zero transport errors and
+rank 0 reporting `total_ok=1`. This is the authoritative cross-host E9 result.
 
 ---
 

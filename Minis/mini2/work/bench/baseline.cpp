@@ -7,6 +7,7 @@
 //
 //   baseline --serve 5555 [--bind 0.0.0.0]               the server (loopback address unless --bind is given)
 //   baseline --connect HOST:5555 [--scope cross-host]    the measurements; --out, --trials, --warmup, --max-ops
+//   baseline --connect HOST:5555 --role writer|reader   distributed E5 visibility run
 //
 // The protocol assumes both ends have the same byte order (true for arm64 and x86-64) and trusts the network:
 // there is no authentication, so bind to a LAN address only on a private test network.
@@ -172,8 +173,47 @@ void Latency(const bench::Settings& s, bench::Csv& csv, Client& c) {
   }
 }
 
-void Visibility(const bench::Settings& s, bench::Csv& csv, Client& writer, const std::string& host,
-                const std::string& port) {
+void VisibilityRole(const bench::Settings& s, bench::Csv& csv, Client& c, bool writer) {
+  const long total = (s.warmup + s.trials) * kRounds;
+  auto set = [](Client& c, uint32_t key, long v) {
+    std::vector<char> out;
+    c.Request(kSet, key, &v, sizeof v, &out);
+  };
+  auto wait_for = [](Client& c, uint32_t key, long v) {
+    std::vector<char> out;
+    long seen = 0;
+    while (seen != v) {
+      c.Request(kGet, key, nullptr, 0, &out);
+      if (out.size() == sizeof seen) std::memcpy(&seen, out.data(), sizeof seen);
+    }
+  };
+  if (!writer) {
+    for (long i = 1; i <= total; ++i) {
+      wait_for(c, 1, i);
+      set(c, 2, i);
+    }
+    return;
+  }
+
+  set(c, 1, 0);
+  set(c, 2, 0);
+  long seq = 0;
+  bench::Trials(s, kRounds,
+                [&](long k) {
+                  for (long i = 0; i < k; ++i) {
+                    set(c, 1, ++seq);
+                    wait_for(c, 2, seq);
+                  }
+                },
+                [&](int t, double ns) {
+                  // Match PGAS E5: the measured writer/reader round trip is divided by two.
+                  csv.Row("E5", "server_visibility", 8, 2, t, kRounds, ns / kRounds / 2, "ns");
+                });
+}
+
+// Original single-client visibility mode, retained for local runs and compatibility.
+void VisibilityLocal(const bench::Settings& s, bench::Csv& csv, Client& writer, const std::string& host,
+                     const std::string& port) {
   const long total = (s.warmup + s.trials) * kRounds;
   auto set = [](Client& c, uint32_t key, long v) {
     std::vector<char> out;
@@ -212,7 +252,7 @@ void Visibility(const bench::Settings& s, bench::Csv& csv, Client& writer, const
 
 int main(int argc, char** argv) {
   bench::Settings s;
-  std::string bind_addr = "127.0.0.1", target, scope = "co-located", hosts = bench::HostName();
+  std::string bind_addr = "127.0.0.1", target, role, scope = "co-located", hosts = bench::HostName();
   int serve_port = 0;
   bool ok = argc % 2 == 1;  // every option takes a value
   for (int i = 1; ok && i + 1 < argc; i += 2) {
@@ -221,23 +261,32 @@ int main(int argc, char** argv) {
     if (a == "--serve") serve_port = std::atoi(v);
     else if (a == "--bind") bind_addr = v;
     else if (a == "--connect") target = v;
+    else if (a == "--role") role = v;
     else if (a == "--scope") scope = v;
     else if (a == "--hosts") hosts = v;
     else ok = bench::CommonOption(a, v, &s);
   }
   const size_t colon = target.rfind(':');
-  ok = ok && (scope == "co-located" || scope == "cross-host") && ((serve_port > 0) != (colon != std::string::npos));
+  ok = ok && (scope == "co-located" || scope == "cross-host") && (role.empty() || role == "writer" || role == "reader") &&
+       ((serve_port > 0) != (colon != std::string::npos));
   if (!ok) {
-    std::fprintf(stderr, "usage: %s --serve PORT [--bind ADDR] | --connect HOST:PORT [--scope co-located|cross-host] "
+    std::fprintf(stderr, "usage: %s --serve PORT [--bind ADDR] | --connect HOST:PORT [--role writer|reader] "
+                         "[--scope co-located|cross-host] "
                          "[--hosts names] [--out file.csv] [--trials N] [--warmup N] [--max-ops N]\n", argv[0]);
     return 2;
   }
   if (serve_port > 0) Serve(bind_addr.c_str(), serve_port);
 
   const std::string host = target.substr(0, colon), port = target.substr(colon + 1);
-  bench::Csv csv(s.out, "tcp", scope, hosts);
+  bench::Csv csv(role == "reader" ? "/dev/null" : s.out, "tcp", scope, hosts);
   Client client(host, port);
+  if (!role.empty()) {
+    VisibilityRole(s, csv, client, role == "writer");
+    return 0;
+  }
   Latency(s, csv, client);
-  Visibility(s, csv, client, host, port);
+  // The default mode retains the original single-client visibility test.
+  // Cross-host E5 uses --role writer/reader so the two endpoints are separate hosts.
+  VisibilityLocal(s, csv, client, host, port);
   return 0;
 }

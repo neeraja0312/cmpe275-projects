@@ -1,0 +1,26 @@
+E9 cross-host rate limiter result
+Date: 2026-12-07
+Hosts: rank 0 Neeraja MacBook Air; rank 1 Vandan MacBook Air; rank 2 Dhruv WSL2
+Configuration: --limit 1000 --requests 700 on each of 3 ranks
+Expected total accepted: min(1000, 3 * 700) = 1000
+
+Rank 0 command:
+./scripts/run_pe.sh --rank 0 --peers ./config/peers.txt --heap 67108864 --timeout-ms 30000 -- ratelimit --real --limit 1000 --requests 700
+Rank 0 output:
+pe=0 limit=1000 requests=700 accepted=700 errors=0 total_ok=1 ms=0.0
+
+Rank 1 command:
+./work/scripts/run_pe.sh --rank 1 --peers ./work/config/peers.txt --heap 67108864 --timeout-ms 30000 -- ratelimit --real --limit 1000 --requests 700
+Rank 1 output:
+pe=1 limit=1000 requests=700 accepted=241 errors=0 ms=318.6
+
+Rank 2 command:
+./work/scripts/run_pe.sh --rank 2 --peers ./work/config/peers.txt --heap 67108864 --timeout-ms 30000 -- ratelimit --real --limit 1000 --requests 700
+Rank 2 output:
+pe=2 limit=1000 requests=700 accepted=59 errors=0 ms=645.2
+
+Verification:
+accepted_total = 700 + 241 + 59 = 1000
+errors_total = 0
+rank_0_total_ok = 1
+Verdict: PASS. The global limit was enforced across all three hosts.
