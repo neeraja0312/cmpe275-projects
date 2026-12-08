@@ -1,0 +1,16 @@
+Final cross-host config_table cached-mode run
+Date: 2026-12-08
+Configuration: --timeout-ms 0 --reads 10000 --mode cached
+Hosts: rank 0 Neeraja, rank 1 Vandan, rank 2 Dhruv/WSL2
+
+Rank 0:
+pe=0 operator published 200 generations of 4096 bytes
+
+Rank 1:
+pe=1 mode=cached bytes=4096 reads=10001 cache_hits=10000 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=463304
+
+Rank 2:
+pe=2 mode=cached bytes=4096 reads=10001 cache_hits=10000 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=732674
+
+Verdict: PASS. Both readers reported zero torn reads, zero backwards reads,
+zero errors, and final_generation_ok=1.

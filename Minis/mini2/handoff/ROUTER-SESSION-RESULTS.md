@@ -21,6 +21,7 @@
 | Cross-host `bench_pgas` | **PASS** (CSVs committed); early rank-0-only e1 attempts **failed** (superseded) |
 | Cross-host `ratelimit --real` E9 | **PASS** (700+241+59=1000 accepted, 0 errors, rank 0 `total_ok=1`) |
 | Cross-host `iperf3` pairwise baseline | **PASS** (all pairs, both directions, approximately 94 Mbit/sec) |
+| Final cross-host `config_table --mode cached` | **PASS** (readers: torn=0, backwards=0, errors=0, final_generation_ok=1) |
 
 ---
 
@@ -183,6 +184,11 @@ Pairwise `iperf3` measurements are recorded in
 `work/data/iperf3-cross-host-2026-12-07.txt`. All six directed measurements
 completed successfully at approximately 94 Mbit/sec.
 
+The final cached-mode three-host run is recorded in
+`work/data/final-cross-config-table-cached-2026-12-08.txt`. Rank 1 measured
+463304 ns/read and rank 2 measured 732674 ns/read; both readers completed
+10001 reads with 10000 cache hits and no consistency or transport errors.
+
 ## Cross-host E9 rate limiter
 
 The three ranks ran `ratelimit --real --limit 1000 --requests 700` concurrently. The
@@ -207,7 +213,7 @@ rank 0 reporting `total_ok=1`. This is the authoritative cross-host E9 result.
 
 | Item | Re-run? |
 |------|---------|
-| config_table (10k, 3 modes) | **No** — ranks 1 & 2 pass |
+| config_table (10k, 3 modes) | **No** — final cached-mode run also passes; evidence saved |
 | workclaim / truncate / bulk | **No** |
 | netcheck death (full rank 2 log) | **Optional** — only if you want rank 2’s line on paper; survivors already `death: ok` |
 | bench_pgas cross-host CSVs | **No** — use `c1248e5` files |
