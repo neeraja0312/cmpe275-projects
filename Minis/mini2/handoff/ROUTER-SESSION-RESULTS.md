@@ -20,6 +20,7 @@
 | `netcheck death` | **PASS** ranks 0 & 1; rank 2 log truncated (rank 2 expected to exit) |
 | Cross-host `bench_pgas` | **PASS** (CSVs committed); early rank-0-only e1 attempts **failed** (superseded) |
 | Cross-host `ratelimit --real` E9 | **PASS** (700+241+59=1000 accepted, 0 errors, rank 0 `total_ok=1`) |
+| Cross-host `iperf3` pairwise baseline | **PASS** (all pairs, both directions, approximately 94 Mbit/sec) |
 
 ---
 
@@ -177,6 +178,10 @@ Files on `mini2-handoff` @ `c1248e5`:
 | `work/data/cross-e10.csv` | Atomics vs RPC |
 
 Scope: `cross-host`, hosts label `macA+macB+win`, `npes=3` in CSV headers.
+
+Pairwise `iperf3` measurements are recorded in
+`work/data/iperf3-cross-host-2026-12-07.txt`. All six directed measurements
+completed successfully at approximately 94 Mbit/sec.
 
 ## Cross-host E9 rate limiter
 

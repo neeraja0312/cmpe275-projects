@@ -1,0 +1,16 @@
+Cross-host iperf3 bandwidth evidence
+Date: 2026-12-07
+Network: D-Link DGS-1005G, static 192.168.50.11/12/13
+Command: iperf3 -t 10 (server and client use the same LAN; Dhruv used port 5100)
+
+Pair results (receiver rate):
+rank 1 (192.168.50.12) -> rank 0 (192.168.50.11): 94.0 Mbits/sec
+rank 2 (192.168.50.13) -> rank 0 (192.168.50.11): 94.0 Mbits/sec
+rank 0 (192.168.50.11) -> rank 1 (192.168.50.12): 94.1 Mbits/sec
+rank 2 (192.168.50.13) -> rank 1 (192.168.50.12): 94.0 Mbits/sec
+rank 0 (192.168.50.11) -> rank 2 (192.168.50.13): 94.1 Mbits/sec
+rank 1 (192.168.50.12) -> rank 2 (192.168.50.13): 94.1 Mbits/sec
+
+Conclusion: all three host pairs completed successfully in both directions, at
+approximately 94 Mbit/sec. This is the network-ceiling evidence for the router
+session. The detailed pasted terminal output is preserved in the session chat.
