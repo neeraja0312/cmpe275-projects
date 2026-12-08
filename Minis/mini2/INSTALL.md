@@ -1,6 +1,6 @@
 # Mini 2 installation and three-device run guide
 
-This guide runs the C++17 `pgasnet` shared-memory library across three devices.
+This guide runs the C++17 `pgasnet` shared-memory library across three devices. It is the reference for setup, build and the launcher. For the ordered checklist of our in-person session (who does what, pass criteria, benchmarks, what to record), follow [handoff/ROUTER-SESSION.md](handoff/ROUTER-SESSION.md), which refers back to the sections here.
 
 ## 1. Get the same branch on every device
 
@@ -107,9 +107,9 @@ Create `work/config/peers.txt` on every device. The file must be identical every
 For example:
 
 ```text
-0 192.168.1.10:5100
-1 192.168.1.11:5100
-2 192.168.1.12:5100
+0 192.168.50.11:5100
+1 192.168.50.12:5100
+2 192.168.50.13:5100
 ```
 
 Use actual LAN addresses; do not use `127.0.0.1` for separate devices. Do not commit `peers.txt` if it contains private addresses.
@@ -124,7 +124,7 @@ Check the ports:
 
 ## 5. Start the shared-memory application
 
-Start one process per device. Start rank 0 first when possible.
+Start one process per device, within about 30 s of each other. The order does not matter: a PE retries until its peers are up.
 
 Device 1:
 

@@ -7,6 +7,8 @@ This is the working document for the team. It says what the project is, what is 
 | Person | Role | Your task file |
 |---|---|---|
 | **Neeraja** | Core library (done), then report sections on the core, poster, demo lead, `INSTALL.md`. Answers questions about the core. | [handoff/HANDOFF-core.md](handoff/HANDOFF-core.md) |
+| [handoff/ROUTER-SESSION.md](handoff/ROUTER-SESSION.md) | The ordered checklist for the three-laptop session: connect, first run, failure demo, cross-host benchmarks, what to record | Everyone, at the session |
+| [INSTALL.md](INSTALL.md) | Setup reference: same commit everywhere, build, static IPs on our switch, peer file, launcher | Everyone, before the session |
 | [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md) | What was found and fixed in the TCP transport, and what is still Vandan's to do | Vandan, then everyone |
 | **Vandan** (Mac) | **Transport**: send requests between computers over TCP, keep them in order, detect dead peers. Then the rate-limiter app. | [handoff/TASKS-transport.md](handoff/TASKS-transport.md) |
 | **Dhruv** (Windows) | **Evaluation**: get everything running on WSL2, then benchmarks, baselines, tests, the rules table and scripts. Optional gRPC backend and the work-claim app. | [handoff/TASKS-eval.md](handoff/TASKS-eval.md) |
@@ -60,7 +62,7 @@ Vandan and Dhruv work **in parallel**: neither needs the other to start. Inside 
 
 They meet at three points:
 1. **First end-to-end run:** the core tests and `config_table --real` run as separate processes over TCP. Needs Vandan's transport and Dhruv's working WSL2.
-2. **Router session on the three laptops:** cross-host correctness (Thursday evening in the plan).
+2. **Session on the three laptops over the switch:** cross-host correctness and the cross-host benchmark numbers. Follow [handoff/ROUTER-SESSION.md](handoff/ROUTER-SESSION.md); setup details are in [INSTALL.md](INSTALL.md).
 3. **Benchmarks:** Dhruv's harness measures Vandan's transport (Saturday in the plan).
 
 Vandan's transport is the critical path: nothing cross-host or measured exists without it. Dependencies, estimated hours and the day-by-day schedule are in [PLAN.md](PLAN.md) sections 6 and 18.
