@@ -121,3 +121,8 @@ if(PGASNET_BUILD_TESTS AND TARGET config_table)
              COMMAND config_table --loopback 4 --mode ${mode} --reads 20000 --updates 100 --update-us 100)
   endforeach()
 endif()
+if(PGASNET_BUILD_TESTS AND TARGET ratelimit)
+  # Self-checking: exactly min(limit, PEs * requests) reservations must be accepted.
+  add_test(NAME ratelimit_loopback
+           COMMAND ratelimit --loopback 4 --limit 1000 --requests 700)
+endif()

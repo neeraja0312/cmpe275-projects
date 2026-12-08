@@ -1,0 +1,9 @@
+metric,value,unit
+static_library_bytes,  174528,bytes
+shared_library_bytes,  158224,bytes
+lines_include,     202,lines_including_comments
+lines_src,    2178,lines_including_comments
+lines_apps,     433,lines_including_comments
+lines_bench,     595,lines_including_comments
+lines_tests,    1547,lines_including_comments
+clean_build_all_targets,2,s
