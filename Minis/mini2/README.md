@@ -66,4 +66,4 @@ Automated tests cover the allocator, bounds and alignment checks, put/get for ev
 
 ## Status
 
-The C++ core, loopback test fabric, TCP transport, and local tests are implemented. A two-process TCP smoke test passes locally; the final three-device run requires the actual device IP addresses and firewall configuration.
+The C++ core, loopback test fabric, TCP transport and tests (50, including 6 that run one process per PE over TCP) are implemented. The transport has been run as separate processes on one machine; the three-device run needs the devices' LAN addresses and firewall configuration (see INSTALL.md).

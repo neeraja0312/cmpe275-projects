@@ -4,25 +4,15 @@ This guide runs the C++17 `pgasnet` shared-memory library across three devices.
 
 ## 1. Get the same branch on every device
 
-On the development device, after adding the implementation and this guide:
+All devices must run **the same commit**: the transport's wire protocol is versioned (currently version 2) and a device built from a different commit is refused at start-up with "protocol mismatch".
 
-```bash
-git add Minis/mini2/work/src/transport_tcp.cpp \
-  Minis/mini2/work/scripts/run_pe.sh \
-  Minis/mini2/work/scripts/check_peers.sh \
-  Minis/mini2/work/config/peers.example.txt \
-  Minis/mini2/work/config/peers.local-2.txt \
-  Minis/mini2/README.md Minis/mini2/INSTALL.md
-git commit -m "Add TCP shared memory transport and three-device setup"
-git push origin mini2-handoff
-```
-
-On the other devices, update the existing clone:
+If you already have a clone, update it:
 
 ```bash
 git fetch origin
 git checkout mini2-handoff
 git pull --ff-only origin mini2-handoff
+git log -1 --oneline        # compare this line on every device
 ```
 
 Or clone it for the first time:
@@ -30,8 +20,7 @@ Or clone it for the first time:
 ```bash
 git clone --branch mini2-handoff --single-branch \
   https://github.com/neeraja0312/cmpe275-projects.git
-cd cmpe275-projects
-cd Minis/mini2
+cd cmpe275-projects/Minis/mini2
 ```
 
 ## 2. Install build tools
@@ -77,7 +66,7 @@ Verify the local implementation:
 Expected result:
 
 ```text
-44 tests, 0 failed checks
+50 tests, 0 failed checks
 ```
 
 ## 4. Configure the three devices

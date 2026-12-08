@@ -55,7 +55,7 @@ The core library is finished but can only run PEs inside one process. You write 
 
 **Step 6: tests (M6), built alongside steps 1 to 5.**
 - Unit tests for the wire format.
-- **The key acceptance test:** run the existing core tests over TCP. The easiest way is a helper like `RunLoopback` (see `include/pgasnet/loopback.h`) that starts N PEs as threads of one process, each with its own TCP transport on 127.0.0.1. If the 44 existing tests pass unchanged over it, the transport honours the contract.
+- **The key acceptance test:** run the existing core tests over TCP. The easiest way is a helper like `RunLoopback` (see `include/pgasnet/loopback.h`) that starts N PEs as threads of one process, each with its own TCP transport on 127.0.0.1. If the existing core tests pass unchanged over it, the transport honours the contract. (Neeraja added `tests/test_tcp.cpp` with 6 process-based tests that check the main contract rules; extend them rather than starting over.)
 - Multi-process test: a script that starts N processes with `PGASNET_PEERS` and `PGASNET_RANK` set, each running `shmem_init()`, for example `./build/config_table --real` (see its header comment).
 - Failure tests: kill one process mid-run; the others must get `PGX_ERR_UNREACHABLE` within the deadline, not hang.
 
@@ -73,7 +73,7 @@ The core library is finished but can only run PEs inside one process. You write 
 
 ## Done means
 
-- [ ] The 44 core tests pass over TCP (and under `-DPGASNET_SANITIZE=address`; run the `thread` build on WSL2/Linux).
+- [ ] The core tests and `tests/test_tcp.cpp` pass over TCP (and under `-DPGASNET_SANITIZE=address`; run the `thread` build on WSL2/Linux).
 - [ ] `config_table --real` and `ratelimit --real` run as separate processes on one machine and exit 0.
 - [ ] Killing a peer gives errors, not hangs, within the deadline.
 - [ ] `HANDOFF-transport.md` written (what is done, how to build and test, design decisions with reasons, known limits) and another person has run its checklist.

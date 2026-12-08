@@ -4,7 +4,7 @@ Not accepted yet. Each receiver runs section 8 and signs at the bottom.
 
 ## In short
 
-The core of the library is finished and tested **on one machine**: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. There is **no network code yet**. That is your part:
+The core of the library is finished and tested **on one machine**: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. The TCP transport now exists (`src/transport_tcp.cpp`, by Vandan, reviewed and fixed: see `REVIEW-transport.md`); it has not been run across machines yet. Your parts:
 - **Vandan (Mac):** write the TCP backend against `work/src/transport.h` (section 3). Step-by-step instructions: `TASKS-transport.md`.
 - **Dhruv (Windows):** first make sure this code builds and passes on WSL2 (section 8), then write the harness, baselines and tests against the public headers and the loopback fabric. Step-by-step instructions: `TASKS-eval.md`.
 - **Both:** read `../HANDOFF.md` first for the project overview. The contract headers are **draft v2** and not frozen. Read the 2026-12-01 entries in `CHANGELOG-contract.md` and say yes or what must change.
@@ -21,7 +21,7 @@ The core of the library is finished and tested **on one machine**: public OpenSH
 | N5 | `fence`, `quiet`, dissemination barrier, `wait_until`, `sync_all` | Done |
 | N6 | Remote procedures: `pgx_register_handler`, `pgx_call` | Done |
 | N7 | Loopback fabric (`pgasnet/loopback.h`): N PEs as threads of one process, kill switch, optional delayed non-blocking puts | Done |
-| N8 | Core tests | Done: 44 tests |
+| N8 | Core tests | Done: 44 loopback tests (plus 6 TCP tests, see below) |
 | N9 | This document | Done |
 | N11 | Config-table app (`work/apps/config_table.cpp`): operator updates a table, services read it three ways (validated cache, seqlock, RPC), every read self-checked | Done, runs on loopback; `--real` mode untested until a transport exists |
 | N12 to N14 | Report sections, demo lead, poster | Not started |
@@ -42,7 +42,7 @@ The core of the library is finished and tested **on one machine**: public OpenSH
 | `src/trace.h`, `trace.cpp` | optional stage timestamps (`-DPGASNET_TRACE=ON`) |
 | `stub/init_stub.cpp` | single-PE stand-in for `ConfigFromEnv`/`MakeTransport` |
 | `apps/config_table.cpp` | demo app (a table updated by one PE, read by the others) |
-| `tests/` | 44 tests, one executable, own tiny harness (`test_util.h`) |
+| `tests/` | 50 tests, one executable, own tiny harness (`test_util.h`) |
 
 Not part of the core on purpose: the TCP backend and `ConfigFromEnv` / `MakeTransport` (M1 to M5), the gRPC backend (W2).
 Until those exist, `stub/init_stub.cpp` stands in: `shmem_init()` works as a **single PE** (rank 0, heap from `SHMEM_SYMMETRIC_SIZE`), and asking for peers (`PGASNET_PEERS` set) fails with `PGX_ERR_UNREACHABLE`. CMake leaves the stub out as soon as any `src/transport_*.cpp` file exists, so a real backend needs no other change (checked with a dummy backend inside the archive).
@@ -56,7 +56,7 @@ cd Minis/mini2/work
 cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"   # macOS
 # WSL2/Ubuntu:  cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-13   (g++ 13+ or clang 16+)
 cmake --build build -j
-./build/pgasnet_tests              # all tests, prints "44 tests, 0 failed checks"
+./build/pgasnet_tests              # all tests, prints "50 tests, 0 failed checks"
 ./build/pgasnet_tests heap         # only tests whose name contains "heap"
 ```
 
@@ -113,7 +113,7 @@ pgx::RunLoopback(3, {}, [](int pe, pgx::LoopbackControl&) {   // 3 PEs as thread
 
 ## 4. Tests
 
-44 tests in `tests/` (about 1,080 lines including the harness):
+50 tests in `tests/` (about 1,300 lines including the harness): 44 on the loopback and 6 over real TCP sockets.
 
 | File | Covers |
 |---|---|
@@ -124,10 +124,11 @@ pgx::RunLoopback(3, {}, [](int pe, pgx::LoopbackControl&) {   // 3 PEs as thread
 | `test_seqlock.cpp` | no torn snapshots with two writers and two readers, validated cache hit/miss, stuck writer times out |
 | `test_init.cpp` | the real `shmem_init`/`shmem_finalize` path (single PE from the environment, double init, restart), bad configuration, default abort mode kills the process (forked child) |
 | `test_contract.cpp` | a recording `Transport` installed in a `Runtime`: `Start` once, `Shutdown` once, blocking flag, `old` never null, `quiet` forwarded |
+| `test_tcp.cpp` | the TCP transport, one forked process per PE on 127.0.0.1: data up to 4 MiB between all pairs, atomics, barriers, non-blocking puts and `quiet`, data-fence-flag ordering, RPC truncation and a handler that calls back into its caller, a dead peer not failing calls to healthy peers, errors for a dead peer, a short deadline on an idle connection |
 
 Results on macOS arm64:
-- Release 44/44 in 40 consecutive runs, and in 10 runs with 8 busy CPU hogs running.
-- AddressSanitizer + UBSan, ThreadSanitizer, `-DPGASNET_TRACE=ON` and GCC 16: all 44/44.
+- The 44 loopback tests: release 44/44 in 40 consecutive runs, and in 10 runs with 8 busy CPU hogs running.
+- The full 50-test suite: AddressSanitizer + UBSan and ThreadSanitizer (3 runs each) and GCC 16 all pass; the 6 TCP tests pass 15 of 15 consecutive release runs.
 - Mutation checks: breaking `fetch_add` atomicity, the barrier wait, free-block coalescing, the seqlock's version re-check and writer turn-taking, the barrier's quiet, the blocking flag, the null-`old` fix, the one-time Shutdown, the heap granule, and `pgx_call` aborting each made a test fail. The `memmove` fix is only visible under AddressSanitizer.
 
 Demo app: `./build/config_table --loopback 4 --mode cached|seqlock|rpc` (see the header comment of `apps/config_table.cpp`). With a transport, run one process per PE with `--real`. Its `ns_per_read` on loopback measures thread contention, not network cost.
@@ -182,13 +183,13 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 ## 8. Acceptance checklist (receiver runs this)
 
 - [ ] Clean clone of branch `mini2-handoff`, then the build commands in section 2 succeed with no warnings (macOS or WSL2).
-- [ ] `./build/pgasnet_tests` prints `44 tests, 0 failed checks`.
+- [ ] `./build/pgasnet_tests` prints `50 tests, 0 failed checks`.
 - [ ] Run it 20 times in a loop: no failures (`for i in $(seq 20); do ./build/pgasnet_tests || break; done`).
 - [ ] The same under `-DPGASNET_SANITIZE=thread` and `address` (on WSL2, TSan is the real check for data races).
 - [ ] Read `src/transport.h` and `include/shmem.h`; write down anything unclear or wrong.
 - [ ] **Dhruv only:** the tests pass on WSL2 with g++ 13 or clang 16+. Note any compiler flag or warning problems here.
 - [ ] **Vandan only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler` (start from `tests/test_contract.cpp`).
-- [ ] `ctest --test-dir build` passes (the 44 tests plus the config-table app in its three modes).
+- [ ] `ctest --test-dir build` passes (the 50 tests plus the config-table app in its three modes).
 
 ## 9. Hours log
 

@@ -17,9 +17,10 @@
 - We answer the md's research questions with data from 3 real laptops: *Is PGAS practical in a service fabric? When does one-sided memory beat a remote procedure or a server-mediated cache? What does coherency cost? Does it scale, and is it still correct at scale?*
 
 ### 0.1 Where we are (Tue Dec 1, evening)
-- **Done and pushed (branch `mini2-handoff`):** the core (N1 to N9): public API, heap and allocator, put/get/atomics, barrier, `wait_until`, remote procedures, error modes, loopback test fabric, 44 tests. Also done: coherent reads (D12, `pgx_seq_*`) and the config-table app (N11). Reviewed by two independent audits and fixed.
+- **Done and pushed (branch `mini2-handoff`):** the core (N1 to N9): public API, heap and allocator, put/get/atomics, barrier, `wait_until`, remote procedures, error modes, loopback test fabric, 44 tests (50 with the TCP tests). Also done: coherent reads (D12, `pgx_seq_*`) and the config-table app (N11). Reviewed by two independent audits and fixed.
 - **Waiting on the team:** both teammates re-reading contract v2 (`handoff/CHANGELOG-contract.md`) and accepting the core handoff H1 (`handoff/HANDOFF-core.md` section 8).
-- **Not started yet:** the TCP transport and failure detection (Mac teammate), gRPC, harness, baselines and rules table (Windows teammate), report, poster, demo. Per-package status is in §6.8.
+- **Done since:** the TCP transport and failure detection (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets. It has not yet been run across the three laptops.
+- **Not started yet:** gRPC, harness, baselines and rules table (Dhruv), report, poster, demo. Per-package status is in §6.8.
 
 ---
 
@@ -480,12 +481,14 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 
 | Packages | Status (Tue Dec 1, evening) |
 |---|---|
-| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 tests. Contract is v2, freeze pending. |
+| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests. Contract is v2, freeze pending. |
 | D12 (coherent reads, extra) | Done, tested. E12 (its measurement) not run. |
 | N11 (config-table app) | Done on loopback. `--real` mode untested until a transport exists. |
 | N12 to N14 (report sections, demo lead, poster) | Not started. |
-| M1 to M10 (transport, failure detection, rate-limiter app) | Not started. No teammate commits on the branch as of Tue Dec 1, afternoon. |
-| W1 to W10 (gRPC, harness, baselines, rules table, work-claim app) | Not started. No teammate commits on the branch as of Tue Dec 1, afternoon. |
+| M1 to M5 (wire format, connections, operations, start-up, failure detection) | Done (Dec 7), reviewed and fixed, works across processes on one machine. Not yet run across laptops. |
+| M6 (transport tests) | Covered by `tests/test_tcp.cpp` (6 tests). Vandan's own tests: none yet. |
+| M7 to M10 (trace marks, rate-limiter app, failure demo, handoff) | Not started. |
+| W1 to W10 (gRPC, harness, baselines, rules table, work-claim app) | Not on the branch as of Mon Dec 7, late afternoon. |
 | H1 (core handoff) | Written. Acceptance by both teammates pending. |
 | Router sessions A and B | Not booked yet. |
 
@@ -508,7 +511,7 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 
 One command (`scripts/run_tests.sh`) runs everything. Pass rates and flaky tests go in the report.
 
-**Status:** the core's 44 tests cover the Unit, Loopback (threads in one process), Litmus (message passing and seqlock), Atomics, Barrier, RPC and Failure (dead peer, barrier timeout) rows; `ctest --test-dir work/build` runs them plus the config-table app. Still to come: tests over real TCP and gRPC, the cross-host rows, large transfers, the veracity-at-scale runs and the negative litmus across targets (owners: M6, W5). `scripts/run_tests.sh` does not exist yet (W7); until then use `ctest`. ThreadSanitizer on macOS does not see races inside `memcpy`, so the TSan run on WSL2/Linux is the one that counts for data races.
+**Status:** the core's 44 loopback tests and 6 TCP tests (`tests/test_tcp.cpp`, one process per PE over real sockets) cover the Unit, Loopback (threads in one process), Litmus (message passing and seqlock), Atomics, Barrier, RPC and Failure (dead peer, barrier timeout) rows; `ctest --test-dir work/build` runs them plus the config-table app. Still to come: tests over gRPC, the cross-host rows, large transfers, the veracity-at-scale runs and the negative litmus across targets (owners: M6, W5). `scripts/run_tests.sh` does not exist yet (W7); until then use `ctest`. ThreadSanitizer on macOS does not see races inside `memcpy`, so the TSan run on WSL2/Linux is the one that counts for data races.
 
 ---
 
@@ -795,7 +798,7 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 | **Sun Dec 6** | Report sections, OCE entries, poster final, package the zip. | Report sections (**M9**). Check `INSTALL.md` on a clean machine. | Plots, results, claims ledger, merge OCE entries (**W8**). Contribution appendix. | **G5:** read through by all. Refactor pass 3 (final cleanup, `nm`/warnings check, LoC and sizes). Every Basis line and OCE entry checked against a source. |
 | **Mon Dec 7** | **Upload to Canvas before class.** Demo (**N13**). | Demo support. | Demo support. | Submitted |
 
-**Progress note (Tue Dec 1, evening):** the Neeraja column is ahead of schedule: N1 to N9 and N11 are done and H1 is written. The other two columns have not started, so the real risk is the Mac teammate's TCP backend (critical path for Session A). See §6.8.
+**Progress note (Mon Dec 7, late afternoon):** the core, the demo app and the TCP transport exist. What is missing is the first run across the three laptops, the benchmark harness, the report and the poster. See §6.8.
 
 **If a gate slips:** cut **[S]** and stretch items first (§6.2, §16). Do not move Session B. If core handoff H1 slips, the Mac teammate and the Windows teammate keep working against the frozen headers and their own fakes. That is the reason the contract freeze exists.
 

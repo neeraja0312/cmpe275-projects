@@ -41,3 +41,6 @@ Minis/parser/
 # Mini 2: raw benchmark results are tracked (override the *.csv rule above)
 !Minis/mini2/work/data/
 !Minis/mini2/work/data/**/*.csv
+
+# Mini 2: the real peer list holds device addresses; copy peers.example.txt to peers.txt locally
+Minis/mini2/work/config/peers.txt

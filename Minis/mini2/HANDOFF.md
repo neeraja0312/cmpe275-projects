@@ -7,6 +7,7 @@ This is the working document for the team. It says what the project is, what is 
 | Person | Role | Your task file |
 |---|---|---|
 | **Neeraja** | Core library (done), then report sections on the core, poster, demo lead, `INSTALL.md`. Answers questions about the core. | [handoff/HANDOFF-core.md](handoff/HANDOFF-core.md) |
+| [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md) | What was found and fixed in the TCP transport, and what is still Vandan's to do | Vandan, then everyone |
 | **Vandan** (Mac) | **Transport**: send requests between computers over TCP, keep them in order, detect dead peers. Then the rate-limiter app. | [handoff/TASKS-transport.md](handoff/TASKS-transport.md) |
 | **Dhruv** (Windows) | **Evaluation**: get everything running on WSL2, then benchmarks, baselines, tests, the rules table and scripts. Optional gRPC backend and the work-claim app. | [handoff/TASKS-eval.md](handoff/TASKS-eval.md) |
 
@@ -36,7 +37,7 @@ The **core** is finished, tested on one machine, and pushed on the branch `mini2
 - The public OpenSHMEM-style API (`work/include/shmem.h`): allocate shared memory, `put`, `get`, atomics, `fence`, `quiet`, barrier, `wait_until`.
 - Extensions (`work/include/pgasnet/pgx.h`): remote procedure calls, consistent reads of shared blocks (`pgx_seq_*`), error handling, tracing.
 - A **loopback fabric** that runs several PEs as threads of one process, so the whole thing can be tested without a network.
-- 44 automated tests and one demo app, `work/apps/config_table.cpp`.
+- 50 automated tests (44 on the loopback, 6 over real TCP sockets) and one demo app, `work/apps/config_table.cpp`.
 
 What is **missing is the network**: no code yet sends a request from one computer to another. That piece is the **transport**. The core talks to it through one header, `work/src/transport.h` (the "contract").
 
@@ -46,7 +47,7 @@ Try it (about 15 seconds to build):
 cd Minis/mini2/work
 cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"   # macOS; WSL2: see section 7
 cmake --build build -j
-./build/pgasnet_tests                              # expect: 44 tests, 0 failed checks
+./build/pgasnet_tests                              # expect: 50 tests, 0 failed checks
 ./build/config_table --loopback 4 --mode cached    # demo: 4 PEs as threads, every read self-checked
 ```
 
@@ -122,14 +123,16 @@ Every `work/tests/*.cpp`, `work/apps/*.cpp` and `work/bench/*.cpp` is picked up 
 
 ## 9. Status and checklist (update as things change)
 
-Status on Tue Dec 1, 2026: the core is done and pushed. Vandan's and Dhruv's parts have not been started.
+Status on Mon Dec 7, 2026 (late afternoon): the core is done. Vandan's TCP transport is in (`work/src/transport_tcp.cpp`) and has been reviewed and fixed (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md)); it works as separate processes on one machine and is **not yet run across the three laptops**. Dhruv's part (WSL2 check, harness, baselines, tests, scripts) is not on the branch yet.
 
 - [x] Core (API, heap, put/get/atomics, barrier, RPC, loopback, 44 tests) and coherent reads
+- [x] TCP transport written (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md))
 - [x] Config-table demo app (runs on loopback)
 - [x] Core handoff written
 - [ ] Contract v2 read and agreed by Vandan and Dhruv (this freezes it)
 - [ ] Core handoff accepted by both (they run its checklist, including WSL2 and ThreadSanitizer)
-- [ ] TCP transport and failure detection (Vandan)
+- [x] TCP transport and failure detection (Vandan), tested on one machine
+- [ ] TCP transport run across the three laptops
 - [ ] WSL2 working, benchmark harness, baselines, rules table, litmus tests, scripts (Dhruv)
 - [ ] Rate-limiter app (Vandan), work-claim app (Dhruv)
 - [ ] First end-to-end run over TCP on one machine
