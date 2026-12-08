@@ -69,6 +69,31 @@ Expected result:
 60 tests, 0 failed checks
 ```
 
+## 3b. The network: an unmanaged switch with no DHCP
+
+Our network is a D-Link DGS-1005G: an unmanaged 5-port Gigabit **switch**, not a router. It has no DHCP server, no gateway and no internet. So:
+
+1. **Do `git pull` and build first, while you still have internet** (WiFi on). Then turn WiFi off and plug in the cable.
+2. Give each device a **static IP** on the same subnet, with no gateway and no DNS:
+
+   | Device | Rank | IP address | Subnet mask |
+   |---|---|---|---|
+   | Mac of Neeraja | 0 | 192.168.50.11 | 255.255.255.0 |
+   | Mac of Vandan | 1 | 192.168.50.12 | 255.255.255.0 |
+   | Windows of Dhruv | 2 | 192.168.50.13 | 255.255.255.0 |
+
+   macOS: System Settings > Network > the USB Ethernet adapter > Details > TCP/IP > Configure IPv4: *Manually*. Or in a terminal:
+   ```bash
+   networksetup -listallnetworkservices                       # find the adapter's name, for example "USB 10/100/1000 LAN"
+   sudo networksetup -setmanual "USB 10/100/1000 LAN" 192.168.50.11 255.255.255.0
+   ```
+   Windows: Settings > Network & internet > Ethernet > IP assignment > Edit > Manual > IPv4: the address and mask above, gateway empty. With WSL2 in mirrored mode, WSL2 shares this address.
+3. Check the link: macOS `ifconfig enX | grep media` should say `1000baseT` (Gigabit). `ping 192.168.50.12` between the Macs. Windows blocks ping by default, so test its port with `nc -vz 192.168.50.13 5100` while a PE is running.
+4. Put the same three lines in `work/config/peers.txt` on every device (next section), port 5100.
+5. When you are done, set the adapter back to *Using DHCP* so it works on normal networks again.
+
+Write the switch model, the adapter models and the negotiated link speed in the report (threats to validity).
+
 ## 4. Configure the three devices
 
 Create `work/config/peers.txt` on every device. The file must be identical everywhere:

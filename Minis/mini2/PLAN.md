@@ -521,7 +521,7 @@ One command (`scripts/run_tests.sh`) runs everything. Pass rates and flaky tests
 ## 8. Evaluation plan
 
 ### 8.1 Hardware (documented in the report)
-2× MacBook Air M5 (arm64, fanless), 1× Windows laptop (x86-64, WSL2), USB Ethernet adapters, router as switch, WiFi **off**, laptops plugged in. Record CPU, RAM, OS, kernel, compiler, adapter speed. Threats to validity: thermal throttling on fanless Macs, WSL2 overhead, USB NIC variation. Label cross-host vs co-located results.
+2× MacBook Air M5 (arm64, fanless), 1× Windows laptop (x86-64, WSL2), USB Ethernet adapters, a D-Link DGS-1005G (unmanaged 5-port Gigabit switch; no DHCP, so static IPs), WiFi **off**, laptops plugged in. Record CPU, RAM, OS, kernel, compiler, adapter speed. Threats to validity: thermal throttling on fanless Macs, WSL2 overhead, USB NIC variation. Label cross-host vs co-located results.
 
 ### 8.2 Floors and ceilings (normalization)
 - `ping` and `iperf3` for each host pair (Windows blocks ICMP by default: use TCP tests).
