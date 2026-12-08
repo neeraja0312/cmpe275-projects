@@ -34,14 +34,14 @@ From the assignment and the course greensheet:
 
 ## 3. What is already built
 
-The **core** is finished, tested on one machine, and pushed on the branch `mini2-handoff`. It is everything that does not need a network:
+The **core** is finished, tested on one machine and across the three-laptop TCP session, and pushed on the branch `mini2-handoff`. It is everything that does not need a network plus the TCP-backed runtime:
 
 - The public OpenSHMEM-style API (`work/include/shmem.h`): allocate shared memory, `put`, `get`, atomics, `fence`, `quiet`, barrier, `wait_until`.
 - Extensions (`work/include/pgasnet/pgx.h`): remote procedure calls, consistent reads of shared blocks (`pgx_seq_*`), error handling, tracing.
 - A **loopback fabric** that runs several PEs as threads of one process, so the whole thing can be tested without a network.
 - 60 automated tests (44 on the loopback, 6 over real TCP sockets, 10 ordering and correctness tests by Dhruv), the demo apps `config_table`, `workclaim` and `netcheck`, and a benchmark and baseline kit in `work/bench/`.
 
-What is **missing is the network**: no code yet sends a request from one computer to another. That piece is the **transport**. The core talks to it through one header, `work/src/transport.h` (the "contract").
+The TCP transport is implemented in `work/src/transport_tcp.cpp`, and the three-laptop run is complete. The remaining uncertainty is the documented WSL2 TSan race; it must not be described as a clean sanitizer pass.
 
 Try it (about 15 seconds to build):
 
@@ -55,17 +55,15 @@ cmake --build build -j
 
 ## 4. What is left, and the order
 
-Vandan and Dhruv work **in parallel**: neither needs the other to start. Inside each list, the first items come first.
+The implementation and router-session work are complete. Remaining work is submission and evidence hygiene:
 
-- **Vandan:** wire format, then connections, then the other operations (get, atomics, calls, barrier), then peer-file parsing and start-up. Failure detection after connections work. Tests alongside. Rate-limiter app last.
-- **Dhruv:** WSL2 first (and getting the core to build and pass there). Then, in any order: the benchmark harness, the echo and central-server baselines, the rules table. Then the tests that come from the rules table, the scripts, and the work-claim app. gRPC only if there is time.
+1. Push the latest commit and verify all team members have the same `git log -1`.
+2. Complete `RULES-TABLE.md`, `CONTRIBUTIONS.md`, the claims ledger, OCE entries, citations, and AI-use disclosure.
+3. Refresh the individual handoffs so they no longer describe the network, E9, baseline, or rules-table work as pending.
+4. Decide how to present the known WSL2 TSan 59/60 result: investigate if time permits; otherwise document the exact race and the cross-process ordering limitation as unresolved.
+5. Run the final packaging checks from `INSTALL.md`; exclude build directories and third-party libraries.
 
-They meet at three points:
-1. **First end-to-end run:** the core tests and `config_table --real` run as separate processes over TCP. Needs Vandan's transport and Dhruv's working WSL2.
-2. **Session on the three laptops over the switch:** cross-host correctness and the cross-host benchmark numbers. Follow [handoff/ROUTER-SESSION.md](handoff/ROUTER-SESSION.md); setup details are in [INSTALL.md](INSTALL.md).
-3. **Benchmarks:** Dhruv's harness measures Vandan's transport (Saturday in the plan).
-
-Vandan's transport is the critical path: nothing cross-host or measured exists without it. Dependencies, estimated hours and the day-by-day schedule are in [PLAN.md](PLAN.md) sections 6 and 18.
+No additional router session is required for E1-E10, E9, `config_table`, `workclaim`, `netcheck`, or `iperf3`. Optional work is gRPC, SOS, E6/E7/E11/E12/E13, and a TSan investigation.
 
 ## 5. Words you will see
 
@@ -125,22 +123,23 @@ Every `work/tests/*.cpp`, `work/apps/*.cpp` and `work/bench/*.cpp` is picked up 
 
 ## 9. Status and checklist (update as things change)
 
-Status on Mon Dec 7, 2026 (late afternoon): the core is done. Vandan's TCP transport is in (`work/src/transport_tcp.cpp`) and has been reviewed and fixed (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md)). Dhruv's evaluation kit is in (benchmarks, baselines, litmus and correctness tests, work-claim app, scripts; see [handoff/HANDOFF-eval.md](handoff/HANDOFF-eval.md)) and was checked on macOS: `scripts/run_tests.sh` passes, `scripts/run_bench.sh` runs end to end and writes CSVs and figures. Everything so far ran on **one machine**; **nothing has yet run across the laptops**, and no result set for the report has been recorded.
+Status on Dec 8, 2026: the core, TCP transport, evaluation kit, three-laptop correctness session, cross-host benchmarks, E9, central-server E5, pairwise network baselines, co-located benchmark run, WSL2 verification, and fresh-clone smoke test are recorded. The remaining work is documentation, final packaging, and the known TSan disposition.
 
 - [x] Core (API, heap, put/get/atomics, barrier, RPC, loopback, 44 tests) and coherent reads
 - [x] TCP transport written (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md))
 - [x] Config-table demo app (runs on loopback)
 - [x] Core handoff written
-- [ ] Contract v2 read and agreed by Vandan and Dhruv (this freezes it)
-- [ ] Core handoff accepted by both (they run its checklist, including WSL2 and ThreadSanitizer)
+- [ ] Contract v2 acceptance explicitly recorded by Vandan and Dhruv (implementation is frozen; record the sign-off)
+- [ ] Core handoff acceptance explicitly recorded by both (tests are run; record the sign-off and TSan exception)
 - [x] TCP transport and failure detection (Vandan), tested on one machine
-- [ ] TCP transport run across the three laptops
+- [x] TCP transport run across the three laptops
 - [x] Benchmark harness, baselines, litmus and veracity tests, scripts (Dhruv), checked on macOS
-- [ ] Rules table (Dhruv), WSL2 results and the three-device run
+- [ ] Rules table (WSL2 results and the three-device run are recorded; rules table document still needs completion)
 - [x] Work-claim app (Dhruv)
-- [ ] Rate-limiter app (Vandan)
-- [ ] First end-to-end run over TCP on one machine
-- [ ] Router session: all three laptops
-- [ ] Benchmarks run for the report (cross-host and co-located, labelled), results with causes (PLAN.md section 8.5)
+- [x] Rate-limiter app (Vandan), including cross-host E9 run
+- [x] First end-to-end run over TCP on one machine
+- [x] Router session: all three laptops
+- [x] Benchmarks run for the report (cross-host and co-located, labelled); cause analysis and claims ledger remain
 - [ ] Report, poster, demo
-- [ ] `INSTALL.md` written and verified on a clean machine; zip built and uploaded to Canvas
+- [x] `INSTALL.md` written and verified on a clean machine
+- [ ] Final zip built, inspected, and uploaded to Canvas

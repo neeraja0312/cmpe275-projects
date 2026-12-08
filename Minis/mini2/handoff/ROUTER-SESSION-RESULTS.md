@@ -1,7 +1,7 @@
 # Router session — recorded results
 
-**Date:** 2025-12-07 (evening)  
-**Branch / commit (benchmarks pushed):** `mini2-handoff` @ `c1248e5`  
+**Date:** 2026-12-07 to 2026-12-08 (final evidence)
+**Branch / commit (latest recorded evidence):** `mini2-handoff` @ `b15b3d1`
 **Switch:** D-Link DGS-1005G (unmanaged Gigabit)  
 **PEs:** 3 — rank 0 Neeraja (192.168.50.11), rank 1 Vandan (192.168.50.12), rank 2 Dhruv (192.168.50.13)  
 **Launcher flags (demos):** `--timeout-ms 0`, `config_table --reads 10000` (aligned run)  

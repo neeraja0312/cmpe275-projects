@@ -4,7 +4,7 @@
 **Team:** Neeraja (Mac, core), Vandan (Mac, transport), Dhruv (Windows, evaluation). Below, "Mac teammate" means Vandan and "Windows teammate" means Dhruv.
 **Start with `HANDOFF.md`.** This file is the reference: interpretation of the assignment, decisions with their reasons, experiments, schedule and report plan. You do not need to read it front to back.
 **Due:** Mon Dec 7, 2026. Upload to Canvas *before presentations start* (late = 25-50% off).
-**Plan status:** v0.3 (Tue Dec 1, evening). Brought in line with the implemented core; §0.1 and §6.8 show where things stand. This is a scaffold: rewrite sections in your own words as you build.
+**Plan status:** v0.4 (Dec 8, 2026). Updated after the completed three-laptop router session. Historical schedule entries remain for provenance; the current state is in §0.1 and the handoff files.
 
 > Working title: **pgasnet**, a small OpenSHMEM-compatible PGAS library for service processes, with a dependency-free TCP transport and an optional gRPC transport.
 
@@ -16,12 +16,12 @@
 - Two interchangeable transports: a **bespoke TCP** one (zero dependencies, the default) and an **optional gRPC** one. We measure the footprint vs performance trade-off, because the md says footprint is the top grading priority and asks "dependency complexity versus bespoke, what will you do?"
 - We answer the md's research questions with data from 3 real laptops: *Is PGAS practical in a service fabric? When does one-sided memory beat a remote procedure or a server-mediated cache? What does coherency cost? Does it scale, and is it still correct at scale?*
 
-### 0.1 Where we are (Tue Dec 1, evening)
-- **Done and pushed (branch `mini2-handoff`):** the core (N1 to N9): public API, heap and allocator, put/get/atomics, barrier, `wait_until`, remote procedures, error modes, loopback test fabric, 44 tests (50 with the TCP tests). Also done: coherent reads (D12, `pgx_seq_*`) and the config-table app (N11). Reviewed by two independent audits and fixed.
-- **Waiting on the team:** both teammates re-reading contract v2 (`handoff/CHANGELOG-contract.md`) and accepting the core handoff H1 (`handoff/HANDOFF-core.md` section 8).
-- **Done since:** the TCP transport and failure detection (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets. It has not yet been run across the three laptops.
-- **Also in (Dhruv, Dec 7):** benchmark harness, baselines, litmus and veracity tests, work-claim app, scripts. Checked on macOS.
-- **Not done yet:** gRPC (optional), rules table, a recorded result set, the cross-host run, report, poster, demo. Per-package status is in §6.8.
+### 0.1 Where we are (Dec 8, 2026, after the router session)
+- **Core and TCP transport:** implemented, reviewed, and exercised by the local test suite and real TCP processes. The WSL2 release and ASan/UBSan runs pass 60/60; WSL2 TSan remains 59/60 because of one unresolved cross-process race report.
+- **Cross-host correctness:** the three-laptop session passed `config_table`, `workclaim`, `netcheck truncate`, `netcheck bulk`, and the survivor/death check. The final cached `config_table` run is recorded in `work/data/final-cross-config-table-cached-2026-12-08.txt`.
+- **Cross-host measurements:** E1, E2, E3, E4, E5, and E10 CSVs are committed. The central-server E5 comparison is in `work/data/cross-e5-server.csv`; E9 rate limiting is in `work/data/e9-ratelimit-cross-host-2026-12-07.txt`; pairwise `iperf3` results are in `work/data/iperf3-cross-host-2026-12-07.txt`.
+- **Co-located measurements:** the full `run_bench.sh` output and CSVs are committed under `work/data/Neerajas-MacBook-Air.local-20261207-2316/`.
+- **Submission mechanics:** a fresh-clone `INSTALL.md` smoke test passed. `INSTALL.md`, the rules table, contribution/claims records, final handoff cleanup, report, poster, and Canvas packaging still need completion or final verification. gRPC, SOS, E6/E7/E11/E12/E13 are optional/stretch unless the greensheet explicitly requires them.
 
 ---
 
@@ -484,16 +484,16 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 |---|---|
 | N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests and Dhruv's 10. Contract is v2, freeze pending. |
 | D12 (coherent reads, extra) | Done, tested. E12 (its measurement) not run. |
-| N11 (config-table app) | Done on loopback. `--real` mode untested until a transport exists. |
+| N11 (config-table app) | Done on loopback and over the three-laptop TCP transport; cached, seqlock and RPC modes passed. |
 | N12 to N14 (report sections, demo lead, poster) | Not started. |
-| M1 to M5 (wire format, connections, operations, start-up, failure detection) | Done (Dec 7), reviewed and fixed, works across processes on one machine. Not yet run across laptops. |
+| M1 to M5 (wire format, connections, operations, start-up, failure detection) | Done (Dec 7), reviewed and fixed, works across processes and across the three laptops. |
 | M6 (transport tests) | Covered by `tests/test_tcp.cpp` (6 tests). Vandan's own tests: none yet. |
-| M7 to M10 (trace marks, rate-limiter app, failure demo, handoff) | Not started. |
+| M7 to M10 (trace marks, rate-limiter app, failure demo, handoff) | Rate limiter, failure demo and handoff are complete; trace/optional ablation work is not required for MVP. |
 | W2 (gRPC) | Not started (optional). |
-| W3, W4, W5, W6, W7 (harness, baselines, litmus and veracity tests, work-claim app, scripts) | Done (Dec 7, Dhruv), checked on macOS; `run_tests.sh` passes and `run_bench.sh` runs end to end. No result set for the report recorded yet. |
-| W1, W10 (WSL2 results, rules table) | WSL2 build and tests reported in `HANDOFF-eval.md`; rules table not written. |
+| W3, W4, W5, W6, W7 (harness, baselines, litmus and veracity tests, work-claim app, scripts) | Done (Dec 7, Dhruv); co-located and cross-host result sets are recorded and labelled. |
+| W1, W10 (WSL2 results, rules table) | WSL2 release/ASan/UBSan/TSan results reported in `HANDOFF-eval.md`; rules table still not written. |
 | H1 (core handoff) | Written. Acceptance by both teammates pending. |
-| Router sessions A and B | Not booked yet. |
+| Router sessions A and B | Completed; results and final cached-mode evidence are in `handoff/ROUTER-SESSION-RESULTS.md`. |
 
 ---
 
@@ -514,7 +514,7 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 
 One command (`scripts/run_tests.sh`) runs everything. Pass rates and flaky tests go in the report.
 
-**Status:** the core's 44 loopback tests and 6 TCP tests (`tests/test_tcp.cpp`, one process per PE over real sockets) cover the Unit, Loopback (threads in one process), Litmus (message passing and seqlock), Atomics, Barrier, RPC and Failure (dead peer, barrier timeout) rows; `ctest --test-dir work/build` runs them plus the config-table app. Still to come: tests over gRPC, the cross-host rows, large transfers, the veracity-at-scale runs and the negative litmus across targets (owners: M6, W5). `scripts/run_tests.sh` does not exist yet (W7); until then use `ctest`. ThreadSanitizer on macOS does not see races inside `memcpy`, so the TSan run on WSL2/Linux is the one that counts for data races.
+**Status:** the core's 44 loopback tests and 6 TCP tests (`tests/test_tcp.cpp`, one process per PE over real sockets) cover the Unit, Loopback, Litmus, Atomics, Barrier, RPC and Failure rows; `ctest --test-dir work/build` runs them plus the config-table app. The three-laptop session covered the required cross-host correctness and benchmark rows, with raw evidence in `work/data/` and `handoff/ROUTER-SESSION-RESULTS.md`. WSL2 release and ASan/UBSan pass 60/60; TSan remains 59/60 with one documented cross-process race warning. gRPC and stretch experiments remain optional.
 
 ---
 
@@ -801,7 +801,7 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 | **Sun Dec 6** | Report sections, OCE entries, poster final, package the zip. | Report sections (**M9**). Check `INSTALL.md` on a clean machine. | Plots, results, claims ledger, merge OCE entries (**W8**). Contribution appendix. | **G5:** read through by all. Refactor pass 3 (final cleanup, `nm`/warnings check, LoC and sizes). Every Basis line and OCE entry checked against a source. |
 | **Mon Dec 7** | **Upload to Canvas before class.** Demo (**N13**). | Demo support. | Demo support. | Submitted |
 
-**Progress note (Mon Dec 7, late afternoon):** the core, the TCP transport and the evaluation kit exist and work on one machine. What is missing is the first run across the laptops, a recorded result set, the rules table, the report and the poster. See §6.8.
+**Progress note (Dec 8, 2026):** the core, TCP transport, evaluation kit, three-laptop correctness session, cross-host/co-located result sets, E9, central-server E5, and pairwise network baseline are complete. Remaining work is the rules table, claims/OCE/citation/contribution/AI-use documentation, final handoff cleanup, packaging, and the report/poster.
 
 **If a gate slips:** cut **[S]** and stretch items first (§6.2, §16). Do not move Session B. If core handoff H1 slips, the Mac teammate and the Windows teammate keep working against the frozen headers and their own fakes. That is the reason the contract freeze exists.
 

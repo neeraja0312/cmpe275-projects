@@ -1,19 +1,29 @@
 # Handoff: evaluation (Dhruv to Neeraja and Vandan)
 
-Not accepted yet. State on Mon Dec 7, late evening, after the three-laptop session.
+Current state: evaluation work and the three-laptop evidence are complete as of
+Dec 8, 2026. Remaining acceptance work is documentation: finish the rules table,
+claims/OCE records, contribution log, and explicitly record the known WSL2 TSan
+exception. The raw evidence is authoritative; do not replace it with hand-edited
+summary numbers.
 
 ## 1. What is done and what is not
 
 | Item | State |
 |---|---|
-| Benchmark harness and experiments E1, E2, E3, E4, E5, E10 (`work/bench/bench_pgas.cpp`, `harness.h`) | done; cross-host CSVs recorded in `work/data/cross-e*.csv` (not yet analysed) |
-| TCP echo and central-server baselines (`work/bench/baseline.cpp`) | written; **no recorded results**, so E5 has no central-server side yet |
+| Benchmark harness and experiments E1, E2, E3, E4, E5, E10 (`work/bench/bench_pgas.cpp`, `harness.h`) | done; co-located and cross-host CSVs recorded in `work/data/` |
+| TCP echo and central-server baselines (`work/bench/baseline.cpp`) | done; central-server E5 recorded in `work/data/cross-e5-server.csv` using Mac writer, Mac server, and WSL2 reader |
 | Ordering and correctness tests (`work/tests/test_litmus.cpp`, `test_veracity.cpp`) | done, passing |
 | Work-claim app (`work/apps/workclaim.cpp`) | done; passed across the three laptops |
 | Network correctness checks (`work/apps/netcheck.cpp`) | done; see `ROUTER-SESSION-RESULTS.md` |
 | Scripts (`work/scripts/`) | `run_tests.sh`, `run_local.sh` run on WSL2; `run_bench.sh` and `plot.py` run on macOS (Neeraja), **not on WSL2** |
-| Rules table (`RULES-TABLE.md`) | **not written**; the `R-...` names in the two new test files refer to it |
-| Report sections, hours log, gRPC | **not done** |
+| Rules table (`RULES-TABLE.md`) | **still not written**; the `R-...` names in the two new test files refer to it |
+| Report sections, hours log, gRPC | report and hours log remain; gRPC is optional/not required for MVP |
+
+Cross-host additions now recorded:
+
+- `work/data/e9-ratelimit-cross-host-2026-12-07.txt`: global limit 1000, accepted totals 700+241+59, zero errors.
+- `work/data/iperf3-cross-host-2026-12-07.txt`: all six directed host-pair measurements, approximately 94 Mbit/sec.
+- `work/data/final-cross-config-table-cached-2026-12-08.txt`: cached readers on ranks 1 and 2 report zero torn/backwards/error results and `final_generation_ok=1`.
 
 ### WSL2 verification at commit `ff845ac` (logs in `work/data/wsl2-verification/`)
 
@@ -54,6 +64,9 @@ bash scripts/run_bench.sh              # co-located results into data/<host>-<da
 4. **`tcp_dead_peer_reports_errors_survivors_keep_working` failed once under TSan**, then passed 20 times alone and in the next full run. Cause not investigated. *Likely cause: the test slept a fixed 200 ms and then assumed PE2 was already dead, which a slow sanitizer run can miss. The test now waits until the death is noticed before asserting.*
 5. **`run_tests.sh --sanitize` currently exits 1**: in the TSan build, `netcheck` processes exit 66 with a "thread leak" report. The unit tests and ctest pass there. Cause not investigated. *Cause: in the `death` check the survivors called `_exit` without `shmem_finalize`, and TSan intercepts `_exit` and checks for unjoined threads. They now call `shmem_finalize` first (it fails at once because the dead PE is known). Zero leak reports in 3 runs.*
 
-The current verification results are in section 1.
+The current verification results are in section 1. The WSL2 release and ASan/UBSan
+results are clean; TSan remains 59/60 with the one documented cross-process race
+warning. Do not call TSan fully clean unless that warning is fixed or otherwise
+formally dispositioned.
 
 The problems first found in the transport's original version (missing `TCP_NODELAY`, failures spreading to healthy peers, lost truncated replies, endless `accept`) are covered by Neeraja's fix, see `REVIEW-transport.md`.
