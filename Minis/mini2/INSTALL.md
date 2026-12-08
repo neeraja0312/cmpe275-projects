@@ -66,7 +66,7 @@ Verify the local implementation:
 Expected result:
 
 ```text
-50 tests, 0 failed checks
+60 tests, 0 failed checks
 ```
 
 ## 4. Configure the three devices

@@ -41,7 +41,7 @@ You make sure everything **runs on your machine (WSL2 on Windows)**, then you bu
    ```
 3. Allow inbound connections for the port you will use in Windows Firewall, **and** in the Hyper-V firewall (see Microsoft's WSL networking documentation). Set the Ethernet network profile to **Private**.
 4. In Ubuntu: `sudo apt install build-essential cmake g++-13 iperf3 netcat-openbsd`.
-5. Build and test the core exactly as in `HANDOFF.md` section 3, but with `-DCMAKE_CXX_COMPILER=g++-13`. Expect `50 tests, 0 failed checks`. **Tell Neeraja at once about any warning, error or failure**, with the exact output; the code has only been built on macOS so far.
+5. Build and test the core exactly as in `HANDOFF.md` section 3, but with `-DCMAKE_CXX_COMPILER=g++-13`. Expect `60 tests, 0 failed checks`. **Tell Neeraja at once about any warning, error or failure**, with the exact output; the code has only been built on macOS so far.
 6. Build again with `-DPGASNET_SANITIZE=thread` in a separate folder and run it. **This is the check that matters most for you:** on macOS, ThreadSanitizer cannot see races inside `memcpy`, so your Linux run is the real test for data races. (The seqlock torn-read test is skipped under TSan on purpose.) Report the result.
 7. Check the network between laptops: `nc -l 5000` on one, `nc <ip> 5000` on another. Note that Windows blocks `ping` by default; that does not mean the network is broken. Use `iperf3 -s` / `iperf3 -c <ip>` for bandwidth.
 
@@ -83,7 +83,7 @@ You make sure everything **runs on your machine (WSL2 on Windows)**, then you bu
 
 ## Done means
 
-- [ ] Core builds and passes 50/50 on WSL2 with g++ 13+, and under ThreadSanitizer and AddressSanitizer; results reported to Neeraja.
+- [ ] Core builds and passes 60/60 on WSL2 with g++ 13+, and under ThreadSanitizer and AddressSanitizer; results reported to Neeraja.
 - [ ] Network between the three laptops checked (`nc`, `iperf3`).
 - [ ] Harness, baselines, rules table, litmus and veracity tests, scripts, work-claim app written and committed.
 - [ ] `run_tests.sh` and `run_bench.sh` run end to end with one command on loopback.

@@ -20,7 +20,8 @@
 - **Done and pushed (branch `mini2-handoff`):** the core (N1 to N9): public API, heap and allocator, put/get/atomics, barrier, `wait_until`, remote procedures, error modes, loopback test fabric, 44 tests (50 with the TCP tests). Also done: coherent reads (D12, `pgx_seq_*`) and the config-table app (N11). Reviewed by two independent audits and fixed.
 - **Waiting on the team:** both teammates re-reading contract v2 (`handoff/CHANGELOG-contract.md`) and accepting the core handoff H1 (`handoff/HANDOFF-core.md` section 8).
 - **Done since:** the TCP transport and failure detection (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets. It has not yet been run across the three laptops.
-- **Not started yet:** gRPC, harness, baselines and rules table (Dhruv), report, poster, demo. Per-package status is in §6.8.
+- **Also in (Dhruv, Dec 7):** benchmark harness, baselines, litmus and veracity tests, work-claim app, scripts. Checked on macOS.
+- **Not done yet:** gRPC (optional), rules table, a recorded result set, the cross-host run, report, poster, demo. Per-package status is in §6.8.
 
 ---
 
@@ -481,14 +482,16 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 
 | Packages | Status (Tue Dec 1, evening) |
 |---|---|
-| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests. Contract is v2, freeze pending. |
+| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests and Dhruv's 10. Contract is v2, freeze pending. |
 | D12 (coherent reads, extra) | Done, tested. E12 (its measurement) not run. |
 | N11 (config-table app) | Done on loopback. `--real` mode untested until a transport exists. |
 | N12 to N14 (report sections, demo lead, poster) | Not started. |
 | M1 to M5 (wire format, connections, operations, start-up, failure detection) | Done (Dec 7), reviewed and fixed, works across processes on one machine. Not yet run across laptops. |
 | M6 (transport tests) | Covered by `tests/test_tcp.cpp` (6 tests). Vandan's own tests: none yet. |
 | M7 to M10 (trace marks, rate-limiter app, failure demo, handoff) | Not started. |
-| W1 to W10 (gRPC, harness, baselines, rules table, work-claim app) | Not on the branch as of Mon Dec 7, late afternoon. |
+| W2 (gRPC) | Not started (optional). |
+| W3, W4, W5, W6, W7 (harness, baselines, litmus and veracity tests, work-claim app, scripts) | Done (Dec 7, Dhruv), checked on macOS; `run_tests.sh` passes and `run_bench.sh` runs end to end. No result set for the report recorded yet. |
+| W1, W10 (WSL2 results, rules table) | WSL2 build and tests reported in `HANDOFF-eval.md`; rules table not written. |
 | H1 (core handoff) | Written. Acceptance by both teammates pending. |
 | Router sessions A and B | Not booked yet. |
 
@@ -798,7 +801,7 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 | **Sun Dec 6** | Report sections, OCE entries, poster final, package the zip. | Report sections (**M9**). Check `INSTALL.md` on a clean machine. | Plots, results, claims ledger, merge OCE entries (**W8**). Contribution appendix. | **G5:** read through by all. Refactor pass 3 (final cleanup, `nm`/warnings check, LoC and sizes). Every Basis line and OCE entry checked against a source. |
 | **Mon Dec 7** | **Upload to Canvas before class.** Demo (**N13**). | Demo support. | Demo support. | Submitted |
 
-**Progress note (Mon Dec 7, late afternoon):** the core, the demo app and the TCP transport exist. What is missing is the first run across the three laptops, the benchmark harness, the report and the poster. See §6.8.
+**Progress note (Mon Dec 7, late afternoon):** the core, the TCP transport and the evaluation kit exist and work on one machine. What is missing is the first run across the laptops, a recorded result set, the rules table, the report and the poster. See §6.8.
 
 **If a gate slips:** cut **[S]** and stretch items first (§6.2, §16). Do not move Session B. If core handoff H1 slips, the Mac teammate and the Windows teammate keep working against the frozen headers and their own fakes. That is the reason the contract freeze exists.
 

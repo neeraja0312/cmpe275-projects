@@ -9,7 +9,7 @@ OUT=${1:-data/$(hostname)-$(date +%Y%m%d-%H%M)}
 TRIALS=${TRIALS:-50}
 PORT=${PORT:-5599}
 BUILD=${BUILD_ROOT:-.}/build-bench
-CXX=${CXX:-$(command -v g++-13 || command -v clang++)}
+CXX=${CXX:-$(command -v g++-13 || ls /opt/homebrew/opt/llvm/bin/clang++ 2>/dev/null || command -v clang++)}  # macOS: Homebrew LLVM (Apple clang is refused)
 mkdir -p "$OUT" "$BUILD"
 BUILD=$(cd "$BUILD" && pwd)
 
@@ -20,7 +20,7 @@ build_s=$(($(date +%s) - start))
 
 git_in_repo() { git -c safe.directory='*' "$@" 2>/dev/null || echo unknown; }
 {
-  echo "date: $(date -Is)"
+  echo "date: $(date +%Y-%m-%dT%H:%M:%S%z)"
   echo "host: $(hostname)"
   echo "kernel: $(uname -srm)"
   echo "os: $(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME" || sw_vers -productVersion)"

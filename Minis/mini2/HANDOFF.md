@@ -37,7 +37,7 @@ The **core** is finished, tested on one machine, and pushed on the branch `mini2
 - The public OpenSHMEM-style API (`work/include/shmem.h`): allocate shared memory, `put`, `get`, atomics, `fence`, `quiet`, barrier, `wait_until`.
 - Extensions (`work/include/pgasnet/pgx.h`): remote procedure calls, consistent reads of shared blocks (`pgx_seq_*`), error handling, tracing.
 - A **loopback fabric** that runs several PEs as threads of one process, so the whole thing can be tested without a network.
-- 50 automated tests (44 on the loopback, 6 over real TCP sockets) and one demo app, `work/apps/config_table.cpp`.
+- 60 automated tests (44 on the loopback, 6 over real TCP sockets, 10 ordering and correctness tests by Dhruv), the demo apps `config_table`, `workclaim` and `netcheck`, and a benchmark and baseline kit in `work/bench/`.
 
 What is **missing is the network**: no code yet sends a request from one computer to another. That piece is the **transport**. The core talks to it through one header, `work/src/transport.h` (the "contract").
 
@@ -47,7 +47,7 @@ Try it (about 15 seconds to build):
 cd Minis/mini2/work
 cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"   # macOS; WSL2: see section 7
 cmake --build build -j
-./build/pgasnet_tests                              # expect: 50 tests, 0 failed checks
+./build/pgasnet_tests                              # expect: 60 tests, 0 failed checks
 ./build/config_table --loopback 4 --mode cached    # demo: 4 PEs as threads, every read self-checked
 ```
 
@@ -123,7 +123,7 @@ Every `work/tests/*.cpp`, `work/apps/*.cpp` and `work/bench/*.cpp` is picked up 
 
 ## 9. Status and checklist (update as things change)
 
-Status on Mon Dec 7, 2026 (late afternoon): the core is done. Vandan's TCP transport is in (`work/src/transport_tcp.cpp`) and has been reviewed and fixed (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md)); it works as separate processes on one machine and is **not yet run across the three laptops**. Dhruv's part (WSL2 check, harness, baselines, tests, scripts) is not on the branch yet.
+Status on Mon Dec 7, 2026 (late afternoon): the core is done. Vandan's TCP transport is in (`work/src/transport_tcp.cpp`) and has been reviewed and fixed (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md)). Dhruv's evaluation kit is in (benchmarks, baselines, litmus and correctness tests, work-claim app, scripts; see [handoff/HANDOFF-eval.md](handoff/HANDOFF-eval.md)) and was checked on macOS: `scripts/run_tests.sh` passes, `scripts/run_bench.sh` runs end to end and writes CSVs and figures. Everything so far ran on **one machine**; **nothing has yet run across the laptops**, and no result set for the report has been recorded.
 
 - [x] Core (API, heap, put/get/atomics, barrier, RPC, loopback, 44 tests) and coherent reads
 - [x] TCP transport written (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md))
@@ -133,10 +133,12 @@ Status on Mon Dec 7, 2026 (late afternoon): the core is done. Vandan's TCP trans
 - [ ] Core handoff accepted by both (they run its checklist, including WSL2 and ThreadSanitizer)
 - [x] TCP transport and failure detection (Vandan), tested on one machine
 - [ ] TCP transport run across the three laptops
-- [ ] WSL2 working, benchmark harness, baselines, rules table, litmus tests, scripts (Dhruv)
-- [ ] Rate-limiter app (Vandan), work-claim app (Dhruv)
+- [x] Benchmark harness, baselines, litmus and veracity tests, scripts (Dhruv), checked on macOS
+- [ ] Rules table (Dhruv), WSL2 results and the three-device run
+- [x] Work-claim app (Dhruv)
+- [ ] Rate-limiter app (Vandan)
 - [ ] First end-to-end run over TCP on one machine
 - [ ] Router session: all three laptops
-- [ ] Benchmarks run, results with causes (PLAN.md section 8.5)
+- [ ] Benchmarks run for the report (cross-host and co-located, labelled), results with causes (PLAN.md section 8.5)
 - [ ] Report, poster, demo
 - [ ] `INSTALL.md` written and verified on a clean machine; zip built and uploaded to Canvas

@@ -132,7 +132,8 @@ int main(int argc, char** argv) {
   std::printf("pe=%d %s: %s\n", pe, mode.c_str(), g_failures ? "FAILED" : "ok");
   if (mode == "death") {
     std::fflush(stdout);
-    _exit(g_failures ? 1 : 0);  // the group is broken, so a finalize barrier cannot succeed
+    shmem_finalize();  // its barrier fails at once (the dead PE is known), but it joins the transport's threads
+    _exit(g_failures ? 1 : 0);
   }
   shmem_finalize();
   Check(pgx_errno() == PGX_OK, "finalize");

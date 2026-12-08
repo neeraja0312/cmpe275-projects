@@ -829,7 +829,7 @@ std::unique_ptr<Transport> MakeTransport(const Config& cfg, OpHandler* handler, 
     }
     ++accepted;
   }
-  CloseFd(&listener);
+  CloseFd(&transport->listener_);  // the transport owns it: closing our copy of the number would leave a stale one for Shutdown
   return transport;
 }
 

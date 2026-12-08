@@ -1,6 +1,7 @@
 // The TCP transport over real sockets. Each test forks one process per PE on 127.0.0.1, runs a body in every
 // process and checks that all of them succeed. The bodies cover the transport contract (src/transport.h):
 // data integrity, atomics, ordering, remote procedures, failure handling, deadlines.
+#include <fcntl.h>
 #include <signal.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -51,8 +52,10 @@ void RunProcesses(int n, int timeout_ms, Body body, unsigned dying = 0, size_t h
       const int before = t::Failures();
       shmem_init();
       if (pgx_errno() != PGX_OK) _exit(3);
+      const int app_fd = open("/dev/null", O_RDONLY);  // a file the application opens after init
       body(me, n);
       shmem_finalize();
+      CHECK(fcntl(app_fd, F_GETFD) != -1);  // finalize must not close descriptors it does not own
       if (!dying && pgx_errno() != PGX_OK) {  // a clean shutdown must not report an error
         std::fprintf(stderr, "  PE%d finalize: %s\n", me, pgx_strerror(pgx_errno()));
         _exit(4);
@@ -189,12 +192,11 @@ void DeathBody(int me, int) {  // errors for the dead PE, normal service between
   long* x = static_cast<long*>(shmem_calloc(1, sizeof(long)));
   shmem_barrier_all();
   if (me == 2) Die();
-  SleepMs(200);
+  const auto s = Clk::now();  // slow machines (and sanitizers) may kill PE2 late: wait until it is noticed
+  while (shmem_pe_accessible(2) && MsSince(s) < 5000) SleepMs(10);
+  CHECK(shmem_pe_accessible(2) == 0);
   shmem_long_p(x, 1, 2);
   CHECK(pgx_errno() == PGX_ERR_UNREACHABLE);
-  const auto s = Clk::now();
-  while (shmem_pe_accessible(2) && MsSince(s) < 3000) SleepMs(10);
-  CHECK(shmem_pe_accessible(2) == 0);
   shmem_barrier_all();  // must fail, not hang
   CHECK(pgx_errno() != PGX_OK);
   shmem_long_p(x, 5, 1 - me);

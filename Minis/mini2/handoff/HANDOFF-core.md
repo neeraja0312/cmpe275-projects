@@ -42,7 +42,7 @@ The core of the library is finished and tested **on one machine**: public OpenSH
 | `src/trace.h`, `trace.cpp` | optional stage timestamps (`-DPGASNET_TRACE=ON`) |
 | `stub/init_stub.cpp` | single-PE stand-in for `ConfigFromEnv`/`MakeTransport` |
 | `apps/config_table.cpp` | demo app (a table updated by one PE, read by the others) |
-| `tests/` | 50 tests, one executable, own tiny harness (`test_util.h`) |
+| `tests/` | 60 tests, one executable, own tiny harness (`test_util.h`) |
 
 Not part of the core on purpose: the TCP backend and `ConfigFromEnv` / `MakeTransport` (M1 to M5), the gRPC backend (W2).
 Until those exist, `stub/init_stub.cpp` stands in: `shmem_init()` works as a **single PE** (rank 0, heap from `SHMEM_SYMMETRIC_SIZE`), and asking for peers (`PGASNET_PEERS` set) fails with `PGX_ERR_UNREACHABLE`. CMake leaves the stub out as soon as any `src/transport_*.cpp` file exists, so a real backend needs no other change (checked with a dummy backend inside the archive).
@@ -56,7 +56,7 @@ cd Minis/mini2/work
 cmake -S . -B build -DCMAKE_CXX_COMPILER="$(brew --prefix llvm)/bin/clang++"   # macOS
 # WSL2/Ubuntu:  cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-13   (g++ 13+ or clang 16+)
 cmake --build build -j
-./build/pgasnet_tests              # all tests, prints "50 tests, 0 failed checks"
+./build/pgasnet_tests              # all tests, prints "60 tests, 0 failed checks"
 ./build/pgasnet_tests heap         # only tests whose name contains "heap"
 ```
 
@@ -113,7 +113,7 @@ pgx::RunLoopback(3, {}, [](int pe, pgx::LoopbackControl&) {   // 3 PEs as thread
 
 ## 4. Tests
 
-50 tests in `tests/` (about 1,300 lines including the harness): 44 on the loopback and 6 over real TCP sockets.
+60 tests in `tests/`: 44 on the loopback, 6 over real TCP sockets (`test_tcp.cpp`), and 10 ordering and correctness tests by Dhruv (`test_litmus.cpp`, `test_veracity.cpp`).
 
 | File | Covers |
 |---|---|
@@ -128,7 +128,7 @@ pgx::RunLoopback(3, {}, [](int pe, pgx::LoopbackControl&) {   // 3 PEs as thread
 
 Results on macOS arm64:
 - The 44 loopback tests: release 44/44 in 40 consecutive runs, and in 10 runs with 8 busy CPU hogs running.
-- The full 50-test suite: AddressSanitizer + UBSan and ThreadSanitizer (3 runs each) and GCC 16 all pass; the 6 TCP tests pass 15 of 15 consecutive release runs.
+- The 60-test suite passes in release and with AddressSanitizer + UBSan on clang and on GCC 16; ThreadSanitizer (clang) passed the 50 tests that existed when it was run; the 6 TCP tests pass 15 of 15 consecutive release runs.
 - Mutation checks: breaking `fetch_add` atomicity, the barrier wait, free-block coalescing, the seqlock's version re-check and writer turn-taking, the barrier's quiet, the blocking flag, the null-`old` fix, the one-time Shutdown, the heap granule, and `pgx_call` aborting each made a test fail. The `memmove` fix is only visible under AddressSanitizer.
 
 Demo app: `./build/config_table --loopback 4 --mode cached|seqlock|rpc` (see the header comment of `apps/config_table.cpp`). With a transport, run one process per PE with `--real`. Its `ns_per_read` on loopback measures thread contention, not network cost.
@@ -183,13 +183,13 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 ## 8. Acceptance checklist (receiver runs this)
 
 - [ ] Clean clone of branch `mini2-handoff`, then the build commands in section 2 succeed with no warnings (macOS or WSL2).
-- [ ] `./build/pgasnet_tests` prints `50 tests, 0 failed checks`.
+- [ ] `./build/pgasnet_tests` prints `60 tests, 0 failed checks`.
 - [ ] Run it 20 times in a loop: no failures (`for i in $(seq 20); do ./build/pgasnet_tests || break; done`).
 - [ ] The same under `-DPGASNET_SANITIZE=thread` and `address` (on WSL2, TSan is the real check for data races).
 - [ ] Read `src/transport.h` and `include/shmem.h`; write down anything unclear or wrong.
 - [ ] **Dhruv only:** the tests pass on WSL2 with g++ 13 or clang 16+. Note any compiler flag or warning problems here.
 - [ ] **Vandan only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler` (start from `tests/test_contract.cpp`).
-- [ ] `ctest --test-dir build` passes (the 50 tests plus the config-table app in its three modes).
+- [ ] `ctest --test-dir build` passes (the 60 tests plus the config-table app in its three modes).
 
 ## 9. Hours log
 

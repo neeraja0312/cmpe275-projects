@@ -24,11 +24,12 @@ Neeraja reviewed `work/src/transport_tcp.cpp` (your commit `7ad5b7f`) on Mon Dec
 | 10 | The accept loop in `MakeTransport` waited for ever for a missing peer. | It stops at the deadline with `PGX_ERR_UNREACHABLE`. A stray connection is ignored. |
 | 11 | The heartbeat waited for each ping reply in turn (one silent peer delayed the rest) and `Shutdown` could wait a full sleep. | Pings are one-way; a peer's last-heard time decides. The heartbeat sleeps on a condition variable and stops at once. |
 | 12 | Every `Put` copied its data, and header and small payload went out in two `send()` calls. | No copy (`send()` has copied the data into the kernel when it returns, which is all the contract needs). Header and payload up to 4 KiB leave in one `send()`. |
+| 14 | `shmem_finalize` closed a file descriptor the application had opened: the listening socket was closed once in `MakeTransport` and a second time in `Shutdown`, and by then the number belonged to another file (found by Dhruv, it truncated a benchmark CSV). | The transport owns the listener and closes it once. Every process-based test now opens a file after `shmem_init` and checks it is still open after `shmem_finalize`. |
 | 13 | The handshake did not check byte order or word size. A missing `PGASNET_RANK` was reported as "unreachable". | Both are in the Hello and checked. A missing rank is `PGX_ERR_ARG`. |
 
 ## Tests
 
-`work/tests/test_tcp.cpp` has six tests, each starting one process per PE over TCP on 127.0.0.1. Against your original file, three of them fail (RPC truncation and the re-entrant handler, the dead peer failing a healthy call, the idle connection with a short deadline); against the fixed file all six pass. The full 50-test suite passes in release, under AddressSanitizer + UBSan and ThreadSanitizer, and with GCC 16.
+`work/tests/test_tcp.cpp` has six tests, each starting one process per PE over TCP on 127.0.0.1. Against your original file, three of them fail (RPC truncation and the re-entrant handler, the dead peer failing a healthy call, the idle connection with a short deadline); against the fixed file all six pass. The full test suite passes in release, under AddressSanitizer + UBSan and ThreadSanitizer, and with GCC 16.
 
 ## Still true (limits, not bugs)
 

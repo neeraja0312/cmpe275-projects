@@ -216,14 +216,14 @@ TEST(ops_trace_dump) {
 TEST(ops_local_overlapping_copy_behaves_like_memmove) {
   RunLoopback(1, {}, [](int, LoopbackControl&) {
     char* p = static_cast<char*>(shmem_malloc(256));
-    std::vector<char> shadow(256);
+    char shadow[256];  // a plain array: GCC mistakes a std::vector here for an empty buffer (-Warray-bounds)
     for (int i = 0; i < 256; ++i) p[i] = shadow[i] = static_cast<char>(i * 7);
     shmem_putmem(p + 8, p, 100, 0);  // source and destination overlap inside the heap
-    std::memmove(&shadow[8], &shadow[0], 100);
-    CHECK(std::memcmp(p, shadow.data(), 256) == 0);
+    std::memmove(shadow + 8, shadow, 100);
+    CHECK(std::memcmp(p, shadow, 256) == 0);
     shmem_getmem(p, p + 4, 100, 0);  // overlapping the other way
-    std::memmove(&shadow[0], &shadow[4], 100);
-    CHECK(std::memcmp(p, shadow.data(), 256) == 0);
+    std::memmove(shadow, shadow + 4, 100);
+    CHECK(std::memcmp(p, shadow, 256) == 0);
     CHECK_ERR(PGX_OK);
   });
 }

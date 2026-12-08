@@ -5,7 +5,7 @@
 # Compiler: $CXX, else g++-13, else clang++. Build trees: $BUILD_ROOT (default work/build*).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-CXX=${CXX:-$(command -v g++-13 || command -v clang++)}
+CXX=${CXX:-$(command -v g++-13 || ls /opt/homebrew/opt/llvm/bin/clang++ 2>/dev/null || command -v clang++)}  # macOS: Homebrew LLVM (Apple clang is refused)
 ROOT=${BUILD_ROOT:-.}
 
 run() {  # name, extra cmake options...

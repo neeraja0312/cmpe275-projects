@@ -10,9 +10,11 @@ shift
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 for ((r = 0; r < n; r++)); do echo "$r 127.0.0.1:$((${PORT_BASE:-5300} + r))"; done >"$dir/peers"
+# macOS has no timeout(1): fall back to an alarm in perl (exit status 142 there, not 124)
+if command -v timeout >/dev/null; then limit() { timeout "$@"; }; else limit() { local s=$1; shift; perl -e 'alarm shift; exec @ARGV' "$s" "$@"; }; fi
 pids=()
 for ((r = 0; r < n; r++)); do
-  PGASNET_PEERS="$dir/peers" PGASNET_RANK=$r timeout "${LIMIT_S:-300}" "$@" >"$dir/out.$r" 2>&1 &
+  PGASNET_PEERS="$dir/peers" PGASNET_RANK=$r limit "${LIMIT_S:-300}" "$@" >"$dir/out.$r" 2>&1 &
   pids+=($!)
 done
 status=0
@@ -21,7 +23,7 @@ for ((r = 0; r < n; r++)); do
   code=$?
   sed "s/^/[rank $r] /" "$dir/out.$r"
   if ((code != 0)); then
-    echo "[rank $r] exit status $code (124 = killed after ${LIMIT_S:-300} s)"
+    echo "[rank $r] exit status $code (124 or 142 = killed after ${LIMIT_S:-300} s)"
     status=1
   fi
 done
