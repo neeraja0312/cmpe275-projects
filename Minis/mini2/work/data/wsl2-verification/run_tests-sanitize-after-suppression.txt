@@ -1,0 +1,189 @@
+date: 2026-12-08T09:06:57-08:00
+compiler: g++-13 (Ubuntu 13.4.0-10ubuntu1) 13.4.0
+commit: 6b534f1 plus the SendAll line in scripts/tsan.supp
+
+== release
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build
+    Start 1: core
+1/5 Test #1: core .............................   Passed    6.02 sec
+    Start 2: config_table_cached
+2/5 Test #2: config_table_cached ..............   Passed    0.04 sec
+    Start 3: config_table_seqlock
+3/5 Test #3: config_table_seqlock .............   Passed    0.03 sec
+    Start 4: config_table_rpc
+4/5 Test #4: config_table_rpc .................   Passed    0.04 sec
+    Start 5: ratelimit_loopback
+5/5 Test #5: ratelimit_loopback ...............   Passed    0.02 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   6.45 sec
+pe=0 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=0.7
+pe=4 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.8
+pe=5 jobs=20000 won=3335 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.6
+pe=2 jobs=20000 won=1710 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=1.1
+pe=3 jobs=20000 won=3329 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=1.4
+pe=1 jobs=20000 won=4960 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=0.7
+60 tests, 0 failed checks
+[rank 0] pe=0 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=74.4
+[rank 1] pe=1 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=74.4
+[rank 0] pe=0 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=111.2
+[rank 1] pe=1 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=114.9
+[rank 2] pe=2 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=114.7
+[rank 0] pe=0 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=141.1
+[rank 1] pe=1 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=134.8
+[rank 2] pe=2 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=136.7
+[rank 3] pe=3 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=137.6
+[rank 4] pe=4 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=141.0
+[rank 5] pe=5 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=140.8
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=cached bytes=4096 reads=301 cache_hits=299 generations_seen=2 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=200082
+[rank 2] pe=2 mode=cached bytes=4096 reads=301 cache_hits=299 generations_seen=2 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=211263
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=540519
+[rank 2] pe=2 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=516253
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=16 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=313822
+[rank 2] pe=2 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=17 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=305969
+-- netcheck truncate
+[rank 0] pe=0 truncate: ok
+[rank 1] pe=1 truncate: ok
+[rank 2] pe=2 truncate: ok
+-- netcheck bulk
+[rank 0] pe=0 bulk of 8388608 bytes per peer took 103 ms
+[rank 0] pe=0 bulk: ok
+[rank 1] pe=1 bulk of 8388608 bytes per peer took 98 ms
+[rank 1] pe=1 bulk: ok
+[rank 2] pe=2 bulk of 8388608 bytes per peer took 107 ms
+[rank 2] pe=2 bulk: ok
+-- netcheck death
+[rank 0] pe=0 operations on survivor 1: 9961, failed: 0
+[rank 0] pe=0 death: ok
+[rank 1] pe=1 operations on survivor 0: 9978, failed: 0
+[rank 1] pe=1 death: ok
+== AddressSanitizer + UBSan
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build-asan
+    Start 1: core
+1/5 Test #1: core .............................   Passed    6.63 sec
+    Start 2: config_table_cached
+2/5 Test #2: config_table_cached ..............   Passed    0.26 sec
+    Start 3: config_table_seqlock
+3/5 Test #3: config_table_seqlock .............   Passed    0.22 sec
+    Start 4: config_table_rpc
+4/5 Test #4: config_table_rpc .................   Passed    0.22 sec
+    Start 5: ratelimit_loopback
+5/5 Test #5: ratelimit_loopback ...............   Passed    0.08 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   7.61 sec
+pe=4 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=11.2
+pe=0 jobs=20000 won=298 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=15.7
+pe=2 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=8.8
+pe=1 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=8.9
+pe=3 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=8.9
+pe=5 jobs=20000 won=6370 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=9.8
+-----------------------------------------------------
+Suppressions used:
+  count      bytes template
+      1          8 sync_nbi_put_is_invisible_until_quiet
+-----------------------------------------------------
+
+60 tests, 0 failed checks
+[rank 0] pe=0 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=84.5
+[rank 1] pe=1 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=84.8
+[rank 0] pe=0 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=93.0
+[rank 1] pe=1 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=92.9
+[rank 2] pe=2 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=91.6
+[rank 0] pe=0 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=138.8
+[rank 1] pe=1 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=138.7
+[rank 2] pe=2 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=136.5
+[rank 3] pe=3 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=137.1
+[rank 4] pe=4 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=134.0
+[rank 5] pe=5 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=136.2
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=186823
+[rank 2] pe=2 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=182568
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=511968
+[rank 2] pe=2 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=509225
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=16 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=268288
+[rank 2] pe=2 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=15 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=263914
+-- netcheck truncate
+[rank 0] pe=0 truncate: ok
+[rank 1] pe=1 truncate: ok
+[rank 2] pe=2 truncate: ok
+-- netcheck bulk
+[rank 0] pe=0 bulk of 8388608 bytes per peer took 109 ms
+[rank 0] pe=0 bulk: ok
+[rank 1] pe=1 bulk of 8388608 bytes per peer took 107 ms
+[rank 1] pe=1 bulk: ok
+[rank 2] pe=2 bulk of 8388608 bytes per peer took 106 ms
+[rank 2] pe=2 bulk: ok
+-- netcheck death
+[rank 0] pe=0 operations on survivor 1: 11191, failed: 0
+[rank 0] pe=0 death: ok
+[rank 1] pe=1 operations on survivor 0: 11144, failed: 0
+[rank 1] pe=1 death: ok
+== ThreadSanitizer
+Test project /mnt/c/Users/dhruv/C Drive Main/SJSU Master/Sem 3 - Fall 2026/CMPE-275/mini2/cmpe275-projects/Minis/mini2/work/build-tsan
+    Start 1: core
+1/5 Test #1: core .............................   Passed    8.09 sec
+    Start 2: config_table_cached
+2/5 Test #2: config_table_cached ..............   Passed    0.19 sec
+    Start 3: config_table_seqlock
+3/5 Test #3: config_table_seqlock .............   Passed    0.22 sec
+    Start 4: config_table_rpc
+4/5 Test #4: config_table_rpc .................   Passed    0.28 sec
+    Start 5: ratelimit_loopback
+5/5 Test #5: ratelimit_loopback ...............   Passed    0.05 sec
+
+100% tests passed, 0 tests failed out of 5
+
+Total Test time (real) =   9.02 sec
+pe=3 jobs=20000 won=3342 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=40.5
+pe=1 jobs=20000 won=3170 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=50.3
+pe=5 jobs=20000 won=3335 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=45.0
+pe=0 jobs=20000 won=3496 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=44.8
+pe=2 jobs=20000 won=3333 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=45.7
+pe=4 jobs=20000 won=3324 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=47.0
+60 tests, 0 failed checks
+[rank 0] pe=0 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=95.7
+[rank 1] pe=1 jobs=600 won=300 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=96.3
+[rank 0] pe=0 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=104.6
+[rank 1] pe=1 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=102.8
+[rank 2] pe=2 jobs=600 won=200 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=104.8
+[rank 0] pe=0 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 total_ok=1 ms=145.2
+[rank 1] pe=1 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=146.1
+[rank 2] pe=2 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=145.8
+[rank 3] pe=3 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=149.5
+[rank 4] pe=4 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=146.3
+[rank 5] pe=5 jobs=600 won=100 errors=0 unclaimed_here=0 not_exactly_once_here=0 ms=145.2
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=cached bytes=4096 reads=301 cache_hits=300 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=473676
+[rank 2] pe=2 mode=cached bytes=4096 reads=385 cache_hits=383 generations_seen=2 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=245159
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=2 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=610151
+[rank 2] pe=2 mode=seqlock bytes=4096 reads=301 cache_hits=0 generations_seen=1 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=819637
+[rank 0] pe=0 operator published 20 generations of 4096 bytes
+[rank 1] pe=1 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=16 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=573799
+[rank 2] pe=2 mode=rpc bytes=4096 reads=301 cache_hits=0 generations_seen=16 torn=0 backwards=0 errors=0 final_generation_ok=1 ns_per_read=563995
+-- netcheck truncate
+[rank 0] pe=0 truncate: ok
+[rank 1] pe=1 truncate: ok
+[rank 2] pe=2 truncate: ok
+-- netcheck bulk
+[rank 0] pe=0 bulk of 8388608 bytes per peer took 723 ms
+[rank 0] pe=0 bulk: ok
+[rank 1] pe=1 bulk of 8388608 bytes per peer took 719 ms
+[rank 1] pe=1 bulk: ok
+[rank 2] pe=2 bulk of 8388608 bytes per peer took 695 ms
+[rank 2] pe=2 bulk: ok
+-- netcheck death
+[rank 0] pe=0 operations on survivor 1: 9001, failed: 0
+[rank 0] pe=0 death: ok
+[rank 1] pe=1 operations on survivor 0: 8930, failed: 0
+[rank 1] pe=1 death: ok
+ALL PASSED
+exit status: 0

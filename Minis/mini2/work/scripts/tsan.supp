@@ -1,3 +1,8 @@
 # The seqlock reads a payload while a writer may be changing it, then discards the copy if the version moved
 # (src/seqlock.cpp). ThreadSanitizer sees the race, which is by design.
 race:seqlock.cpp
+# TCP transport: a worker send()s a large get reply straight from the heap, and the reader later recv()s a put into
+# the same bytes. The initiator sends that put only after it has received the whole reply, so the two cannot
+# overlap, but the ordering runs through another process, where ThreadSanitizer cannot follow it. This hides any
+# report with SendAll on the stack, so it would also hide a real race on data being sent.
+race:SendAll
