@@ -40,7 +40,7 @@ Ubuntu 26.04.1, g++ 13.4.0, Windows laptop.
 
 ### Notes on the three-laptop session
 
-- My laptop (rank 2, WSL2 mirrored networking) negotiated **100 Mbps**, not gigabit. This affects every number that includes rank 2 (E3, E4 and the demo timings), not the Mac-to-Mac ones (E1, E2, E5, E10).
+- **The whole cross-host network ran at 100 Mbps, not gigabit.** `iperf3` measured about 94 Mbit/s between every pair of hosts, including the two Macs (`work/data/iperf3-cross-host-2026-12-07.txt`), and E1 transfers of 2 and 16 MiB run at 94 Mbit/s. My laptop negotiated 100 Mbps; why the Mac-to-Mac path was also limited was not determined (one Mac reported 1000baseT). Every cross-host bandwidth-bound number must be read with this ceiling. (An earlier version of this note said only numbers involving rank 2 were affected: that was wrong.)
 - My Ethernet link disconnected once during the session (Windows log, 22:41:27).
 - `bench_pgas` does not check that all PEs were started with the same `--max-ops`. A mismatch in E3 shows up as a false "lost updates" failure.
 - My terminal output is in `work/data/session-rank2.txt`, including the failed attempts.
