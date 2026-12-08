@@ -16,8 +16,8 @@ summary numbers.
 | Work-claim app (`work/apps/workclaim.cpp`) | done; passed across the three laptops |
 | Network correctness checks (`work/apps/netcheck.cpp`) | done; see `ROUTER-SESSION-RESULTS.md` |
 | Scripts (`work/scripts/`) | `run_tests.sh`, `run_local.sh` run on WSL2; `run_bench.sh` and `plot.py` run on macOS (Neeraja), **not on WSL2** |
-| Rules table (`RULES-TABLE.md`) | **still not written**; the `R-...` names in the two new test files refer to it |
-| Report sections, hours log, gRPC | report and hours log remain; gRPC is optional/not required for MVP |
+| Rules table (`RULES-TABLE.md`) | written; it records where we differ from the specification (`shmem_malloc(0)`, `shmem_free` ordering, heap only). PDF section numbers still to be added |
+| Report sections, hours log, gRPC | evaluation sections drafted in `report/evaluation-*.md` (citations missing, team merge pending); hours log not filled; gRPC optional, not done |
 
 Cross-host additions now recorded:
 
