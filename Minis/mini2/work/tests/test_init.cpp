@@ -71,7 +71,7 @@ TEST(init_abort_mode_is_the_default_and_aborts) {
   const pid_t pid = fork();
   CHECK(pid >= 0);
   if (pid == 0) {
-    freopen("/dev/null", "w", stderr);
+    if (!freopen("/dev/null", "w", stderr)) _exit(0);  // glibc requires the result to be used
     pgx_set_error_mode(PGX_ERRMODE_ABORT);
     shmem_barrier_all();  // not initialized: must abort
     _exit(0);             // reached only if it did not abort
