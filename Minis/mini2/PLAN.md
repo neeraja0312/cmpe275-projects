@@ -434,6 +434,19 @@ Tags: **[M]** must ship, **[S]** should (cut after the musts if time runs short)
 | Mac teammate | 52 | 20 | **72** | 47 | epoll ablation, gossip |
 | Windows teammate | 52 | 20 | **72** | 40 | SOS baseline, `ctypes` |
 
+#### Hours by teammate
+
+The plan records both the planned total and the actual total. Actual totals
+must match the dated entries in `handoff/CONTRIBUTIONS.md`; they are left as
+`TO CONFIRM` until each teammate verifies their own time rather than having a
+number inferred from commits.
+
+| Teammate | Planned hours | Actual hours | Source |
+|---|---:|---:|---|
+| Neeraja | 72 | **TO CONFIRM** | `handoff/CONTRIBUTIONS.md` — N1-N11, H1, packaging |
+| Vandan | 72 | **TO CONFIRM** | `handoff/CONTRIBUTIONS.md` — M1-M10, H2 |
+| Dhruv | 72 | **TO CONFIRM** | `handoff/CONTRIBUTIONS.md` — W1, W3-W10, H3 |
+
 - **These are rough estimates, not measurements.** Everyone keeps a short time log (`CONTRIBUTIONS.md`: date, package ID, hours). **At gates G-contract, H1, G2 and G3, compare actual to estimate and move work** so totals stay within about 2 h of each other.
 - **72 h per person is above the greensheet's ~45 h guideline per assignment.** Treat the **[S]** items and stretch items as the first cuts (see §16 for the cutting order).
 - **Rebalancing rule if the gRPC adapter (W2, 12 h) is cut:** Neeraja's config-table app (N11, 4 h) and poster layout (N14, 3 h) move to the Windows teammate. The result for must-ship owned work is Neeraja 45 h, Mac teammate 47 h, Windows teammate 47 h (40 + 7).
