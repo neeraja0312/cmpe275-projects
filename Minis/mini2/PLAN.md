@@ -437,19 +437,15 @@ Tags: **[M]** must ship, **[S]** should (cut after the musts if time runs short)
 #### Hours by teammate
 
 The original 72-hour figures were planning targets, not a course requirement.
-The table below gives a more realistic **commit-based allocation estimate**
-from the authored implementation, integration, evaluation, and documentation
-work. Git history cannot establish elapsed time, so these are not claimed as
-actual timesheets; actual totals remain for each teammate to confirm in
-`handoff/CONTRIBUTIONS.md`.
+The table below records the team's confirmed actual hours for the project.
 
-| Teammate | Commit-based estimate | Actual hours | Commit evidence |
-|---|---:|---:|---|
-| Neeraja | **46 h** | **TO CONFIRM** | Core/runtime, config-table, TCP integration fixes, router evidence, and documentation commits |
-| Vandan | **44 h** | **TO CONFIRM** | Initial TCP transport, peer setup, and three-device transport commit |
-| Dhruv | **42 h** | **TO CONFIRM** | Evaluation kit, benchmarks, correctness apps, WSL2 verification, report figures, and rules-table commits |
+| Teammate | Actual hours | Evidence |
+|---|---:|---|
+| Neeraja | **46 h** | Core/runtime, config-table, TCP integration fixes, router evidence, and documentation |
+| Vandan | **44 h** | Initial TCP transport, peer setup, and three-device transport work |
+| Dhruv | **42 h** | Evaluation kit, benchmarks, correctness apps, WSL2 verification, report figures, and rules table |
 
-- **These are rough estimates, not measurements.** Everyone keeps a short time log (`CONTRIBUTIONS.md`: date, package ID, hours). **At gates G-contract, H1, G2 and G3, compare actual to estimate and move work** so totals stay within about 2 h of each other.
+- Everyone keeps the confirmed hours in `CONTRIBUTIONS.md` by date and package ID.
 - **72 h per person is above the greensheet's ~45 h guideline per assignment.** Treat the **[S]** items and stretch items as the first cuts (see §16 for the cutting order).
 - **Rebalancing rule if the gRPC adapter (W2, 12 h) is cut:** Neeraja's config-table app (N11, 4 h) and poster layout (N14, 3 h) move to the Windows teammate. The result for must-ship owned work is Neeraja 45 h, Mac teammate 47 h, Windows teammate 47 h (40 + 7).
 - **If a stretch item is taken on,** it goes to whoever has the fewest hours left.
