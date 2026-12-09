@@ -436,16 +436,18 @@ Tags: **[M]** must ship, **[S]** should (cut after the musts if time runs short)
 
 #### Hours by teammate
 
-The plan records both the planned total and the actual total. Actual totals
-must match the dated entries in `handoff/CONTRIBUTIONS.md`; they are left as
-`TO CONFIRM` until each teammate verifies their own time rather than having a
-number inferred from commits.
+The original 72-hour figures were planning targets, not a course requirement.
+The table below gives a more realistic **commit-based allocation estimate**
+from the authored implementation, integration, evaluation, and documentation
+work. Git history cannot establish elapsed time, so these are not claimed as
+actual timesheets; actual totals remain for each teammate to confirm in
+`handoff/CONTRIBUTIONS.md`.
 
-| Teammate | Planned hours | Actual hours | Source |
+| Teammate | Commit-based estimate | Actual hours | Commit evidence |
 |---|---:|---:|---|
-| Neeraja | 72 | **TO CONFIRM** | `handoff/CONTRIBUTIONS.md` — N1-N11, H1, packaging |
-| Vandan | 72 | **TO CONFIRM** | `handoff/CONTRIBUTIONS.md` — M1-M10, H2 |
-| Dhruv | 72 | **TO CONFIRM** | `handoff/CONTRIBUTIONS.md` — W1, W3-W10, H3 |
+| Neeraja | **40 h** | **TO CONFIRM** | Core/runtime, config-table, TCP integration fixes, router evidence, and documentation commits |
+| Vandan | **18 h** | **TO CONFIRM** | Initial TCP transport, peer setup, and three-device transport commit |
+| Dhruv | **27 h** | **TO CONFIRM** | Evaluation kit, benchmarks, correctness apps, WSL2 verification, report figures, and rules-table commits |
 
 - **These are rough estimates, not measurements.** Everyone keeps a short time log (`CONTRIBUTIONS.md`: date, package ID, hours). **At gates G-contract, H1, G2 and G3, compare actual to estimate and move work** so totals stay within about 2 h of each other.
 - **72 h per person is above the greensheet's ~45 h guideline per assignment.** Treat the **[S]** items and stretch items as the first cuts (see §16 for the cutting order).
