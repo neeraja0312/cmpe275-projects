@@ -53,8 +53,8 @@ deliberate subset and document deviations. The public API includes initializatio
 and finalization, symmetric allocation, put/get, non-blocking puts and quiet,
 atomics, fence, barriers, synchronization, waits, accessibility queries, and
 `pgx_` extensions for RPC, coherent reads, errors, and tracing. The rules table
-in Appendix B maps each rule to the exact OpenSHMEM section/page, the enforcing
-function, and its test.
+in `handoff/RULES-TABLE.md` maps each rule to the exact OpenSHMEM section/page,
+the enforcing function, and its test.
 
 ![Peer-to-peer PGAS architecture](figures/fig-architecture.png)
 
@@ -75,10 +75,11 @@ normal process pointer is universally meaningful [2, §3, §§3.1-3.2].
 
 ### 3.2 Ordering and completion
 
-One ordered TCP connection exists for each directed PE pair. A reader preserves
-the order of requests from that source to that target. A blocking put waits for
-target application and acknowledgement, which is stronger than the minimum
-source-copy guarantee in the OpenSHMEM model. `quiet` waits for outstanding
+One bidirectional TCP connection exists for each unordered PE pair. Each
+endpoint serializes sends and has one reader, so requests in each direction
+preserve issue order. A blocking put waits for target application and
+acknowledgement, which is stronger than the minimum source-copy guarantee in
+the OpenSHMEM model. `quiet` waits for outstanding
 non-blocking put acknowledgements. `fence` is intentionally minimal because
 the transport already preserves per-pair issue order; it does not claim to
 provide completion. `barrier_all` performs completion before dissemination,
@@ -166,6 +167,7 @@ within-session uncertainty and do not claim between-session reproducibility.
 | E3 | What do remote and contended atomics cost? | `work/data/cross-e3.csv` |
 | E4 | What does a barrier cost as topology changes? | `work/data/cross-e4.csv` and co-located summary |
 | E5 | When does a write become visible through PGAS or a server? | `cross-e5.csv`, `cross-e5-server.csv`, co-located summary |
+| E8 | Do dead peers fail while survivors continue? | `ROUTER-SESSION-RESULTS.md`, `run_tests-release.txt` |
 | E9 | Does a distributed rate limit enforce a global limit? | `e9-ratelimit-cross-host-2026-12-07.txt` |
 | E10 | Is it cheaper to move data or move computation? | `work/data/cross-e10.csv` |
 
@@ -268,6 +270,13 @@ the counter wins local races before remote requests arrive.
 The rate limiter therefore demonstrates both the usefulness and a limitation
 of remote atomics. It enforces a shared invariant without a central service,
 but an application that requires fairness needs a different allocation policy.
+
+### E8: failure behavior
+
+The release verification run passed `netcheck death`: the two surviving ranks
+continued operating after the third rank exited, with zero failed survivor
+operations. The dead peer's heap is not recovered; the transport reports it as
+unreachable. This verifies survivor behavior, not fault-tolerant data storage.
 
 ### E10: move the answer, not the table
 
