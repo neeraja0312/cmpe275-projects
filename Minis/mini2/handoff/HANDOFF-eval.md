@@ -1,9 +1,8 @@
 # Handoff: evaluation (Dhruv to Neeraja and Vandan)
 
 Current state: evaluation work and the three-laptop evidence are complete as of
-Dec 8, 2026. Remaining acceptance work is documentation: verify the rules-table
-section/page citations, finish claims/OCE records and the contribution log, and
-explicitly record the known WSL2 TSan exception. The raw evidence is authoritative;
+Dec 8, 2026. The rules-table section/page citations, claims/OCE records, and
+known WSL2 TSan exception are documented below. The raw evidence is authoritative;
 do not replace it with hand-edited summary numbers.
 
 ## 1. What is done and what is not
@@ -16,8 +15,8 @@ do not replace it with hand-edited summary numbers.
 | Work-claim app (`work/apps/workclaim.cpp`) | done; passed across the three laptops |
 | Network correctness checks (`work/apps/netcheck.cpp`) | done; see `ROUTER-SESSION-RESULTS.md` |
 | Scripts (`work/scripts/`) | `run_tests.sh`, `run_local.sh` run on WSL2; `run_bench.sh` and `plot.py` run on macOS (Neeraja), **not on WSL2** |
-| Rules table (`RULES-TABLE.md`) | written; it records where we differ from the specification (`shmem_malloc(0)`, `shmem_free` ordering, heap only). PDF section numbers still to be added |
-| Report sections, hours log, gRPC | evaluation sections drafted in `report/evaluation-*.md` (citations missing, team merge pending); hours log not filled; gRPC optional, not done |
+| Rules table (`RULES-TABLE.md`) | written; it records where we differ from the specification and includes the verified OpenSHMEM 1.5 section/page citation map |
+| Report sections, hours log, gRPC | evaluation sections drafted in `report/evaluation-*.md`; actual-hours entry and report merge remain; gRPC optional, not done |
 
 Cross-host additions now recorded:
 
@@ -71,4 +70,4 @@ results are clean; TSan remains 59/60 with the one documented cross-process race
 warning. Do not call TSan fully clean unless that warning is fixed or otherwise
 formally dispositioned.
 
-The problems first found in the transport's original version (missing `TCP_NODELAY`, failures spreading to healthy peers, lost truncated replies, endless `accept`) are covered by Neeraja's fix, see `REVIEW-transport.md`.
+The problems first found in the transport's original version (missing `TCP_NODELAY`, failures spreading to healthy peers, lost truncated replies, endless `accept`) are covered in `HANDOFF-transport.md`.

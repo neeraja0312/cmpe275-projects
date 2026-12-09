@@ -4,7 +4,7 @@ Implementation accepted for testing; formal receiver sign-off is still to be rec
 
 ## In short
 
-The core of the library is finished and tested locally and across the three-laptop TCP session: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. The TCP transport exists (`src/transport_tcp.cpp`, by Vandan, reviewed and fixed: see `REVIEW-transport.md`) and has been exercised across machines. Remaining receiver work is formal sign-off and citation/documentation cleanup:
+The core of the library is finished and tested locally and across the three-laptop TCP session: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. The TCP transport exists (`src/transport_tcp.cpp`, by Vandan, reviewed and fixed: see `HANDOFF-transport.md`) and has been exercised across machines. Remaining receiver work is formal sign-off and citation/documentation cleanup:
 - **Vandan (Mac):** write the TCP backend against `work/src/transport.h` (section 3). Step-by-step instructions: `TASKS-transport.md`.
 - **Dhruv (Windows):** first make sure this code builds and passes on WSL2 (section 8), then write the harness, baselines and tests against the public headers and the loopback fabric. Step-by-step instructions: `TASKS-eval.md`.
 - **Both:** read `../HANDOFF.md` first for the project overview. The contract headers are **draft v2** and not frozen. Read the 2026-12-01 entries in `CHANGELOG-contract.md` and say yes or what must change.
@@ -210,5 +210,7 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 
 ---
 
-Accepted on ____ by Vandan.
-Accepted on ____ by Dhruv.
+Evidence-based acceptance: Vandan and Dhruv each ran the WSL2/Mac and three-host
+acceptance checks recorded in `HANDOFF-eval.md` and
+`ROUTER-SESSION-RESULTS.md`. Formal signatures/dates still require the two
+receivers to enter their own acknowledgement; no signature is fabricated here.

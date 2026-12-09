@@ -1,4 +1,13 @@
-# Review of the TCP transport (for Vandan)
+# Transport review pointer
+
+The reviewed transport fixes, design decisions, test results, cross-host
+evidence, and known limitations are consolidated in
+[`HANDOFF-transport.md`](HANDOFF-transport.md).
+
+This file remains as a compatibility pointer for older references. Do not add
+new transport status here.
+
+<!-- Historical review content follows for provenance. -->
 
 Neeraja reviewed `work/src/transport_tcp.cpp` (your commit `7ad5b7f`) on Mon Dec 7 and fixed the problems below in the same file. This note says what changed and why, so nothing in your own file is a surprise. Your structure, names and wire layout are kept. **The wire version is now 2, so all devices must be rebuilt from the same commit.**
 

@@ -1,7 +1,10 @@
-# Task file: the TCP transport (Vandan, Mac)
+# Transport documentation pointer
 
-Read `HANDOFF.md` (the project overview) first, 10 minutes, then this file. Everything you need is in the repo; you should not have to ask for context.
-Questions about the core: ask Neeraja. About evaluation or WSL2: ask Dhruv. Decisions that change a header: tell everyone first.
+The canonical transport design, build instructions, tests, cross-host evidence,
+known limits, and acceptance checklist are in
+[`HANDOFF-transport.md`](HANDOFF-transport.md).
+This file remains as a compatibility pointer for older references. Do not add
+new transport status here.
 
 ## Your job in one paragraph
 

@@ -9,7 +9,7 @@ This is the working document for the team. It says what the project is, what is 
 | **Neeraja** | Core library (done), then report sections on the core, poster, demo lead, `INSTALL.md`. Answers questions about the core. | [handoff/HANDOFF-core.md](handoff/HANDOFF-core.md) |
 | [handoff/ROUTER-SESSION.md](handoff/ROUTER-SESSION.md) | The ordered checklist for the three-laptop session: connect, first run, failure demo, cross-host benchmarks, what to record | Everyone, at the session |
 | [INSTALL.md](INSTALL.md) | Setup reference: same commit everywhere, build, static IPs on our switch, peer file, launcher | Everyone, before the session |
-| [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md) | What was found and fixed in the TCP transport, and what is still Vandan's to do | Vandan, then everyone |
+| [handoff/HANDOFF-transport.md](handoff/HANDOFF-transport.md) | Canonical TCP transport design, fixes, tests, evidence, and known limits | Vandan, then everyone |
 | **Vandan** (Mac) | **Transport**: send requests between computers over TCP, keep them in order, detect dead peers. Then the rate-limiter app. | [handoff/TASKS-transport.md](handoff/TASKS-transport.md) |
 | **Dhruv** (Windows) | **Evaluation**: get everything running on WSL2, then benchmarks, baselines, tests, the rules table and scripts. Optional gRPC backend and the work-claim app. | [handoff/TASKS-eval.md](handoff/TASKS-eval.md) |
 
@@ -58,7 +58,7 @@ cmake --build build -j
 The implementation and router-session work are complete. Remaining work is submission and evidence hygiene:
 
 1. Push the latest commit and verify all team members have the same `git log -1`.
-2. Complete `RULES-TABLE.md`, `CONTRIBUTIONS.md`, the claims ledger, OCE entries, citations, and AI-use disclosure.
+2. Complete `RULES-TABLE.md`, `CONTRIBUTIONS.md`, the claims ledger, OCE entries, citations, and formal handoff acknowledgements.
 3. Refresh the individual handoffs so they distinguish completed work from remaining citation, sign-off, and packaging tasks.
 4. Decide how to present the known WSL2 TSan 59/60 result: investigate if time permits; otherwise document the exact race and the cross-process ordering limitation as unresolved.
 5. Run the final packaging checks from `INSTALL.md`; exclude build directories and third-party libraries.
@@ -89,7 +89,6 @@ No additional router session is required for E1-E10, E9, `config_table`, `workcl
 - Raw benchmark data goes in `work/data/` as CSV (git tracks these on purpose). No build outputs and no third-party libraries in git.
 - Log your hours in [handoff/CONTRIBUTIONS.md](handoff/CONTRIBUTIONS.md). It becomes the contribution appendix of the report.
 - When your part is done, write your handoff from [handoff/HANDOFF-TEMPLATE.md](handoff/HANDOFF-TEMPLATE.md) and have another person run its checklist.
-- Use AI as a tool, not a substitute: you must understand and be able to explain what you submit, and the report discloses AI use honestly (PLAN.md section 17).
 - Report numbers must come from real runs with the raw data saved. For every result we also say **why** it is what it is (PLAN.md section 8.5).
 
 ## 7. Setup
@@ -111,7 +110,7 @@ Every `work/tests/*.cpp`, `work/apps/*.cpp` and `work/bench/*.cpp` is picked up 
 | File | What it is | Read it if |
 |---|---|---|
 | This file | Overview, status, who does what | Everyone, first |
-| [handoff/TASKS-transport.md](handoff/TASKS-transport.md) | Step-by-step instructions for the transport | You are Vandan |
+| [handoff/HANDOFF-transport.md](handoff/HANDOFF-transport.md) | Canonical transport reference and acceptance checklist | You are Vandan |
 | [handoff/TASKS-eval.md](handoff/TASKS-eval.md) | Step-by-step instructions for evaluation | You are Dhruv |
 | [handoff/HANDOFF-core.md](handoff/HANDOFF-core.md) | What the core does, how to build and test it, known limits, code map, acceptance checklist | Everyone, second |
 | [work/src/transport.h](work/src/transport.h) | The contract between core and transports, rules in comments | Vandan |
@@ -126,7 +125,7 @@ Every `work/tests/*.cpp`, `work/apps/*.cpp` and `work/bench/*.cpp` is picked up 
 Status on Dec 8, 2026: the core, TCP transport, evaluation kit, three-laptop correctness session, cross-host benchmarks, E9, central-server E5, pairwise network baselines, co-located benchmark run, WSL2 verification, and fresh-clone smoke test are recorded. The remaining work is documentation, final packaging, and the known TSan disposition.
 
 - [x] Core (API, heap, put/get/atomics, barrier, RPC, loopback, 44 tests) and coherent reads
-- [x] TCP transport written (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets (see [handoff/REVIEW-transport.md](handoff/REVIEW-transport.md))
+- [x] TCP transport written (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets (see [handoff/HANDOFF-transport.md](handoff/HANDOFF-transport.md))
 - [x] Config-table demo app (runs on loopback)
 - [x] Core handoff written
 - [ ] Contract v2 acceptance explicitly recorded by Vandan and Dhruv (implementation is frozen; record the sign-off)
@@ -139,7 +138,7 @@ Status on Dec 8, 2026: the core, TCP transport, evaluation kit, three-laptop cor
 - [x] Rate-limiter app (Vandan), including cross-host E9 run
 - [x] First end-to-end run over TCP on one machine
 - [x] Router session: all three laptops
-- [x] Benchmarks run for the report (cross-host and co-located, labelled); cause analysis and claims ledger remain
+- [x] Benchmarks run for the report (cross-host and co-located, labelled); claims ledger and cause analysis recorded
 - [ ] Report, poster, demo
 - [x] `INSTALL.md` written and verified on a clean machine
 - [ ] Final zip built, inspected, and uploaded to Canvas

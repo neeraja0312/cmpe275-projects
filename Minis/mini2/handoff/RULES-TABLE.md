@@ -1,9 +1,11 @@
 # Rules taken from the OpenSHMEM specification, how pgasnet enforces them, and what checks them
 
-**Source.** OpenSHMEM 1.5, from the specification's LaTeX sources at tag `v1.5`
-(`https://github.com/openshmem-org/specification/tree/v1.5/content`). Rows cite the file; PDF section numbers
-are still to be added (the specification's own site was unreachable when this was written). `OMPI` is the
-Open MPI man page `shmem_malloc(3)`. Open each source before citing it in the report.
+**Source.** OpenSHMEM Application Programming Interface, Version 1.5, tagged
+`v1.5` in the official specification repository and PDF
+(`https://github.com/openshmem-org/specification/tree/v1.5`, PDF:
+`https://www.openshmem.org/site/sites/default/site_files/OpenSHMEM-1.5.pdf`).
+The exact section/page map is below. `OMPI` is the Open MPI `shmem_malloc(3)`
+man page and is used only as a supplementary implementation reference.
 
 Quoted text is verbatim. **Match:** *same*, *stronger* (we promise more), *differs*, or *ours* (the
 specification leaves it undefined and we define it).
@@ -38,3 +40,29 @@ specification leaves it undefined and we define it).
 1. **`shmem_malloc(0)`** returns a block; the specification says it returns null and does nothing.
 2. **`shmem_free`** synchronizes after releasing, not before. A later `shmem_malloc` is collective, so the block cannot be handed out again before every PE has passed the barrier, but the order is not the specified one.
 3. **Only the heap** is remotely accessible.
+
+## Verified OpenSHMEM 1.5 citation map
+
+Page numbers are the printed PDF pages in the tagged Version 1.5 document.
+
+| Rules | Exact section and page |
+|---|---|
+| R-init, R-init2 | §9.1.1, **p. 16**, `SHMEM_INIT` |
+| R-fin | §9.1.4, **p. 18**, `SHMEM_FINALIZE` |
+| R-alloc, R-alloc-sync, R-free-sync, R-zero | §9.3.1, **p. 27**, `SHMEM_MALLOC, SHMEM_FREE, SHMEM_REALLOC, SHMEM_ALIGN` |
+| R-pe, R-rma, R-order | §9.6, **p. 50**, and §9.6.1.1, **p. 50**, RMA and `SHMEM_PUT` |
+| R-sym | §3, **pp. 3–4**, Memory Model; §3.1, **p. 4**, Pointers to Symmetric Objects |
+| R-fence | §9.11.1, **p. 132**, `SHMEM_FENCE` |
+| R-quiet | §9.11.2, **p. 134**, `SHMEM_QUIET` |
+| R-barrier | §9.9.1, **p. 89**, `SHMEM_BARRIER_ALL` |
+| R-sync | §9.9.4, **p. 94**, `SHMEM_SYNC_ALL` |
+| R-atomic, R-mixed | §3.2, **p. 4**, Atomicity Guarantees; §9.7, **p. 60**, Atomic Memory Operations |
+| R-nonfetch | §9.7, **p. 60**, Atomic Memory Operations |
+| R-align | §3.1, **p. 4**, Pointers to Symmetric Objects |
+| R-wait | §9.10.1, **p. 111**, `SHMEM_WAIT_UNTIL` |
+| R-access | §9.1.6, **p. 20**, `SHMEM_PE_ACCESSIBLE`; §9.1.7, **p. 21**, `SHMEM_ADDR_ACCESSIBLE` |
+| R-fail | No corresponding required error rule in OpenSHMEM 1.5; this is a pgasnet extension and is intentionally marked “ours.” |
+
+The table's source-file names are retained because they map directly to the
+tagged LaTeX source; the section/page map is the citation form to use in the
+report.
