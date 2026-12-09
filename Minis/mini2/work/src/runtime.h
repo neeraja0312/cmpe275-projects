@@ -77,6 +77,12 @@ class Runtime final : public OpHandler {
   Err CheckRange(uint64_t off, size_t n) const {
     return (off > size_ || n > size_ - off) ? PGX_ERR_BOUNDS : PGX_OK;
   }
+  Err CheckTransfer(int pe, const void* p, const void* buffer, size_t n, uint64_t* off) const {
+    if (pe < 0 || pe >= npes_) return PGX_ERR_PE;
+    if (!n) return PGX_OK;
+    if (Err e = ToOffset(p, n, off)) return e;
+    return buffer ? PGX_OK : PGX_ERR_ARG;
+  }
   // Pointer inside the heap -> offset. The unsigned subtraction also rejects pointers below the base.
   Err ToOffset(const void* p, size_t n, uint64_t* off) const {
     *off = static_cast<uint64_t>(reinterpret_cast<uintptr_t>(p) - reinterpret_cast<uintptr_t>(base_));

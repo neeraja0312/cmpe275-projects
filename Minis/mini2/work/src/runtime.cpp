@@ -211,11 +211,9 @@ Err Runtime::Free(void* p) {
 // ---------------------------------------------------------------------------------------------
 
 Err Runtime::Put(int pe, void* dest, const void* src, size_t n, bool blocking) {
-  if (pe < 0 || pe >= npes_) return PGX_ERR_PE;
-  if (n == 0) return PGX_OK;
   uint64_t off;
-  if (Err e = ToOffset(dest, n, &off)) return e;
-  if (!src) return PGX_ERR_ARG;
+  if (Err e = CheckTransfer(pe, dest, src, n, &off)) return e;
+  if (!n) return PGX_OK;
   if (pe == rank_) {
     CopyIn(base_ + off, src, n);
     return PGX_OK;
@@ -225,11 +223,9 @@ Err Runtime::Put(int pe, void* dest, const void* src, size_t n, bool blocking) {
 }
 
 Err Runtime::Get(int pe, void* dst, const void* src, size_t n) {
-  if (pe < 0 || pe >= npes_) return PGX_ERR_PE;
-  if (n == 0) return PGX_OK;
   uint64_t off;
-  if (Err e = ToOffset(src, n, &off)) return e;
-  if (!dst) return PGX_ERR_ARG;
+  if (Err e = CheckTransfer(pe, src, dst, n, &off)) return e;
+  if (!n) return PGX_OK;
   if (pe == rank_) {
     CopyOut(dst, base_ + off, n);
     return PGX_OK;
