@@ -348,6 +348,26 @@ The main optimization decisions were evidence-driven:
 - zero dependencies are retained because the assignment makes footprint a top
   grading priority [1].
 
+### Refactoring evidence
+
+We refactored the duplicated PE, zero-length, pointer-range, and buffer checks
+in `Runtime::Put` and `Runtime::Get` into one shared validation helper. The
+same Release compiler, build flags, and local test commands were used before
+and after. The refactor changed no library binary bytes and passed the full
+local test suite. It does not require another cross-host run because it changes
+shared argument validation only; the existing cross-host evidence remains the
+network evidence for the unchanged transport.
+
+| Snapshot | Commit | Source lines* | Static library | Shared library | Tests |
+|---|---|---:|---:|---:|---|
+| Before | `657d942` | 2,346 | 174,528 B | 158,224 B | 60/60; CTest 5/5 |
+| After | `378084a` | 2,348 | 174,528 B | 158,224 B | 60/60; CTest 5/5 |
+
+\*Physical lines across `include/*.h`, `include/pgasnet/*.h`, `src/*.h`, and
+`src/*.cpp`, counted with `wc -l`. The two-line increase reflects the shared
+helper declaration; the binary size is unchanged. Raw evidence is in
+`work/data/refactor-evidence.csv`.
+
 ## 9. Limitations and threats to validity
 
 1. The cross-host path was about 94 Mbit/s, not gigabit. Large-transfer results

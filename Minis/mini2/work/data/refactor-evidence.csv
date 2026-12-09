@@ -1,0 +1,3 @@
+stage,commit,build_type,compiler,source_scope,source_physical_lines,static_library_bytes,shared_library_bytes,pgasnet_tests,ctest_targets,cross_host_run_required
+before,657d942,Release,AppleClang 23.1.3,"include/*.h; include/pgasnet/*.h; src/*.h; src/*.cpp",2346,174528,158224,"60/60 passed","5/5 passed",no
+after,378084a,Release,AppleClang 23.1.3,"include/*.h; include/pgasnet/*.h; src/*.h; src/*.cpp",2348,174528,158224,"60/60 passed","5/5 passed",no

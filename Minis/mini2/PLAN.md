@@ -841,7 +841,8 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 - [ ] `run_tests.sh` passes. Raw CSVs for every plotted number are included.
 - [ ] Every claim is traceable to a citation or measurement, and every design decision has a **Basis** line with specific references (D19).
 - [ ] Every observation has an **OCE** entry with cause, evidence, verdict and reference. Unresolved ones are marked as such (D20).
-- [ ] Refactoring log with before/after LoC and size. No dead code, no warnings, `nm` check done (D21).
+- [x] Refactoring log with before/after LoC and size is recorded in `work/data/refactor-evidence.csv` and the report (D21).
+- [ ] Final dead-code/`nm` review remains separate from the refactoring measurement.
 - [ ] Every cited source was actually read, with the section or page recorded in `citations.md`.
 - [ ] Poster: one slide, one key finding.
 - [ ] Demo rehearsed on the real 3-laptop setup. Fallback recording ready.
