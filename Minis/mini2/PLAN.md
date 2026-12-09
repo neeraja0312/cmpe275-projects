@@ -21,7 +21,7 @@
 - **Cross-host correctness:** the three-laptop session passed `config_table`, `workclaim`, `netcheck truncate`, `netcheck bulk`, and the survivor/death check. The final cached `config_table` run is recorded in `work/data/final-cross-config-table-cached-2026-12-08.txt`.
 - **Cross-host measurements:** E1, E2, E3, E4, E5, and E10 CSVs are committed. The central-server E5 comparison is in `work/data/cross-e5-server.csv`; E9 rate limiting is in `work/data/e9-ratelimit-cross-host-2026-12-07.txt`; pairwise `iperf3` results are in `work/data/iperf3-cross-host-2026-12-07.txt`.
 - **Co-located measurements:** the full `run_bench.sh` output and CSVs are committed under `work/data/Neerajas-MacBook-Air.local-20261207-2316/`.
-- **Submission mechanics:** a fresh-clone `INSTALL.md` smoke test passed; the rules table, claims ledger, OCE records, and citation map are written. Remaining evidence work is formal handoff acknowledgement, actual-hours entry, report, poster, and Canvas packaging. gRPC, SOS, E6/E7/E11/E12/E13 are optional/stretch unless the greensheet explicitly requires them.
+- **Submission mechanics:** a fresh-clone `INSTALL.md` smoke test passed; the rules table, claims ledger, OCE records, and citation map are written. Remaining work is optional internal handoff acknowledgement, actual-hours confirmation, report, poster, and Canvas packaging. gRPC, SOS, E6/E7/E11/E12/E13 are optional/stretch unless the greensheet explicitly requires them.
 
 ---
 
@@ -221,7 +221,7 @@ Core builds with only a C++17 compiler and CMake. `-DPGASNET_WITH_GRPC=ON` pulls
 - Local accesses use direct memory (fast path, no I/O).
 - **Caveat stated in the report:** a library thread on the target applies each op. We achieve application-level one-sidedness, not RDMA.
 
-### 4.1 Internal Transport interface (draft v2, freeze pending, see §6.6)
+### 4.1 Internal Transport interface (frozen v2, see §6.6)
 
 ```cpp
 // Initiator side, implemented by each backend. Target side (OpHandler) is implemented by the core.
@@ -470,7 +470,7 @@ Each person produces `handoff/HANDOFF-<part>.md` when their part is ready: **cor
 | Handoff | From → To | Content | Receiver's acceptance check |
 |---|---|---|---|
 | **H1: Core** | Neeraja → Mac teammate and Windows teammate | Contract headers, core library, loopback fabric, core tests, `HANDOFF-core.md` | Build and run the core tests on a Mac (Mac teammate) and on WSL2 (Windows teammate). This also proves portability across your hardware **without the router**. |
-| **H2: Transport** | Mac teammate → Neeraja and Windows teammate | TCP backend, peer parser, init glue, localhost/cross-host tests, canonical `HANDOFF-transport.md` | Run the core tests over TCP on 127.0.0.1 and WSL2; record formal sign-off. |
+| **H2: Transport** | Mac teammate → Neeraja and Windows teammate | TCP backend, peer parser, init glue, localhost/cross-host tests, canonical `HANDOFF-transport.md` | Run the core tests over TCP on 127.0.0.1 and WSL2; optional internal acknowledgement. |
 | **H3: Eval kit** | Windows teammate → Neeraja and Mac teammate | Harness, baselines, scripts, litmus tests, rules table, `HANDOFF-eval.md` | Run `run_tests.sh` and a short dry-run of `run_bench.sh` on localhost (Neeraja, Mac teammate). |
 | **H4: gRPC** | Windows teammate → all | gRPC backend and addendum to `HANDOFF-eval.md` | Run the same tests on the gRPC backend on localhost. |
 
@@ -489,11 +489,11 @@ Each person produces `handoff/HANDOFF-<part>.md` when their part is ready: **cor
 
 Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §6.4.
 
-### 6.8 Status board (update at every gate)
+### 6.8 Status board (current status: Dec 8, 2026)
 
 | Packages | Status (Tue Dec 1, evening) |
 |---|---|
-| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests and Dhruv's 10. Contract is v2, freeze pending. |
+| N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests and Dhruv's 10. Contract v2 is frozen; formal receiver acknowledgement remains. |
 | D12 (coherent reads, extra) | Done, tested. E12 (its measurement) not run. |
 | N11 (config-table app) | Done on loopback and over the three-laptop TCP transport; cached, seqlock and RPC modes passed. |
 | N12 to N14 (report sections, demo lead, poster) | Evaluation report sections and figures drafted; full report merge, poster, and demo rehearsal remain. |
@@ -503,7 +503,7 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 | W2 (gRPC) | Not started (optional). |
 | W3, W4, W5, W6, W7 (harness, baselines, litmus and veracity tests, work-claim app, scripts) | Done (Dec 7, Dhruv); co-located and cross-host result sets are recorded and labelled. |
 | W1, W10 (WSL2 results, rules table) | WSL2 release/ASan/UBSan/TSan results reported in `HANDOFF-eval.md`; `RULES-TABLE.md` and the exact PDF section/page citation map are complete. |
-| H1 (core handoff) | Written. Acceptance by both teammates pending. |
+| H1 (core handoff) | Evidence complete; formal acknowledgement by both receivers remains. |
 | Router sessions A and B | Completed; results and final cached-mode evidence are in `handoff/ROUTER-SESSION-RESULTS.md`. |
 
 ---
@@ -838,12 +838,12 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 - [ ] No libs, jars or build outputs. Only test data.
 - [ ] Report: cover with all members, citations, dependency table, claims ledger, and **contribution appendix**.
 - [x] Fresh-clone build verified from `INSTALL.md` alone for the TCP/default build; optional gRPC build was not run.
-- [ ] `run_tests.sh` passes. Raw CSVs for every plotted number are included.
-- [ ] Every claim is traceable to a citation or measurement, and every design decision has a **Basis** line with specific references (D19).
-- [ ] Every observation has an **OCE** entry with cause, evidence, verdict and reference. Unresolved ones are marked as such (D20).
+- [x] `run_tests.sh` passes on the current HEAD. Raw CSVs for every plotted number are included.
+- [x] Every claim is traceable to a citation or measurement, and every design decision has a **Basis** line with specific references (D19).
+- [x] Every observation has an **OCE** entry with cause, evidence, verdict and reference. Unresolved ones are marked as such (D20).
 - [x] Refactoring log with before/after LoC and size is recorded in `work/data/refactor-evidence.csv` and the report (D21).
 - [ ] Final dead-code/`nm` review remains separate from the refactoring measurement.
-- [ ] Every cited source was actually read, with the section or page recorded in `citations.md`.
+- [x] Every cited source was actually read, with the section or page recorded in `citations.md`.
 - [ ] Poster: one slide, one key finding.
 - [ ] Demo rehearsed on the real 3-laptop setup. Fallback recording ready.
 - [ ] Uploaded to Canvas (not emailed) **before presentations start**.

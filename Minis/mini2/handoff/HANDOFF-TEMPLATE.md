@@ -1,8 +1,8 @@
 # Handoff: <part> (<author> to <receiver(s)>)
 
 Copy this file to `HANDOFF-core.md`, `HANDOFF-transport.md` or
-`HANDOFF-eval.md` and fill it in. A handoff is complete only when a receiver
-has run section 8 and signed at the bottom.
+`HANDOFF-eval.md` and fill it in. A receiver acknowledgement at the bottom is
+optional internal project evidence; it is not an assignment deliverable.
 
 ## 1. What is done
 

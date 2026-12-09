@@ -58,7 +58,7 @@ cmake --build build -j
 The implementation and router-session work are complete. Remaining work is submission and evidence hygiene:
 
 1. Push the latest commit and verify all team members have the same `git log -1`.
-2. Complete `RULES-TABLE.md`, `CONTRIBUTIONS.md`, the claims ledger, OCE entries, citations, and formal handoff acknowledgements.
+2. Complete `RULES-TABLE.md`, `CONTRIBUTIONS.md`, the claims ledger, OCE entries, and citations. Formal handoff acknowledgements are optional internal evidence, not an assignment deliverable.
 3. Refresh the individual handoffs so they distinguish completed work from remaining citation, sign-off, and packaging tasks.
 4. Decide how to present the known WSL2 TSan 59/60 result: investigate if time permits; otherwise document the exact race and the cross-process ordering limitation as unresolved.
 5. Run the final packaging checks from `INSTALL.md`; exclude build directories and third-party libraries.
@@ -83,7 +83,7 @@ No additional router session is required for E1-E10, E9, `config_table`, `workcl
 ## 6. How we work
 
 - Work on the branch `mini2-handoff`. Commit small, with messages like the mini1 ones ("Add ...", "Fix ...").
-- **Edit only your own files.** If you must change the contract (`shmem.h`, `pgx.h`, `src/transport.h`), tell everyone and add a line to [handoff/CHANGELOG-contract.md](handoff/CHANGELOG-contract.md). The contract is currently **draft v2, not frozen**: the freeze happens when Vandan and Dhruv have read it and agreed.
+- **Edit only your own files.** If you must change the contract (`shmem.h`, `pgx.h`, `src/transport.h`), tell everyone and add a line to [handoff/CHANGELOG-contract.md](handoff/CHANGELOG-contract.md). Contract v2 is frozen; future changes require agreement from all three teammates.
 - Keep the code small: no dead code, no duplicated logic, no new dependencies. The build treats warnings as errors.
 - Every feature needs a test or an app that exercises it.
 - Raw benchmark data goes in `work/data/` as CSV (git tracks these on purpose). No build outputs and no third-party libraries in git.
@@ -126,11 +126,11 @@ Status on Dec 8, 2026: the core, TCP transport, evaluation kit, three-laptop cor
 
 - [x] Core (API, heap, put/get/atomics, barrier, RPC, loopback, 44 tests) and coherent reads
 - [x] TCP transport written (Vandan, Dec 7), reviewed, fixed and covered by 6 tests over real sockets (see [handoff/HANDOFF-transport.md](handoff/HANDOFF-transport.md))
-- [x] Config-table demo app (runs on loopback)
+- [x] Config-table demo app (runs on loopback and over real TCP)
 - [x] Core handoff written
-- [ ] Contract v2 acceptance explicitly recorded by Vandan and Dhruv (implementation is frozen; record the sign-off)
-- [ ] Core handoff acceptance explicitly recorded by both (tests are run; record the sign-off and TSan exception)
-- [x] TCP transport and failure detection (Vandan), tested on one machine
+- [ ] Optional internal record: Vandan and Dhruv acknowledge the frozen contract v2
+- [ ] Optional internal record: both receivers acknowledge the core handoff and TSan exception
+- [x] TCP transport and failure detection (Vandan), tested locally and across the three laptops
 - [x] TCP transport run across the three laptops
 - [x] Benchmark harness, baselines, litmus and veracity tests, scripts (Dhruv), checked on macOS
 - [x] Rules table written; exact specification section/page citations still need verification

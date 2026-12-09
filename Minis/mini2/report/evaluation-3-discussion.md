@@ -54,6 +54,3 @@ We did not build the optional gRPC transport, so we have **no measured compariso
 | many peers read data that rarely changes (validated cache) | fairness between callers matters more than raw speed |
 | you want no broker or server to run | |
 
----
-
-**To complete before submission:** add citations for the barrier, seqlock, consistency model and benchmarking method (candidates are listed in `PLAN.md` section 12.1; cite only what has been read).

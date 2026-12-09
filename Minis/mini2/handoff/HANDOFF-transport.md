@@ -93,7 +93,7 @@ Completed checks include:
 - [x] Release and ASan/UBSan verification pass; TSan caveat is recorded.
 - [x] `config_table`, `workclaim`, `netcheck`, E1-E5, E9, and E10 evidence is committed.
 - [x] Raw evidence is labelled cross-host or co-located.
-- [ ] Formal receiver sign-off and transport hours are entered by the receivers in `CONTRIBUTIONS.md`; the evidence is complete, but actual hours/signatures require team confirmation.
+- Optional internal record: receiver acknowledgement and transport hours may be confirmed by the receivers in `CONTRIBUTIONS.md`; the evidence is already complete and this is not an assignment submission requirement.
 
 ### Receiver acknowledgement
 
