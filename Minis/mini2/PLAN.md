@@ -445,9 +445,9 @@ actual timesheets; actual totals remain for each teammate to confirm in
 
 | Teammate | Commit-based estimate | Actual hours | Commit evidence |
 |---|---:|---:|---|
-| Neeraja | **40 h** | **TO CONFIRM** | Core/runtime, config-table, TCP integration fixes, router evidence, and documentation commits |
-| Vandan | **18 h** | **TO CONFIRM** | Initial TCP transport, peer setup, and three-device transport commit |
-| Dhruv | **27 h** | **TO CONFIRM** | Evaluation kit, benchmarks, correctness apps, WSL2 verification, report figures, and rules-table commits |
+| Neeraja | **46 h** | **TO CONFIRM** | Core/runtime, config-table, TCP integration fixes, router evidence, and documentation commits |
+| Vandan | **44 h** | **TO CONFIRM** | Initial TCP transport, peer setup, and three-device transport commit |
+| Dhruv | **42 h** | **TO CONFIRM** | Evaluation kit, benchmarks, correctness apps, WSL2 verification, report figures, and rules-table commits |
 
 - **These are rough estimates, not measurements.** Everyone keeps a short time log (`CONTRIBUTIONS.md`: date, package ID, hours). **At gates G-contract, H1, G2 and G3, compare actual to estimate and move work** so totals stay within about 2 h of each other.
 - **72 h per person is above the greensheet's ~45 h guideline per assignment.** Treat the **[S]** items and stretch items as the first cuts (see §16 for the cutting order).
