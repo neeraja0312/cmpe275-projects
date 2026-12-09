@@ -1,10 +1,10 @@
 # Handoff: core (Neeraja to Vandan and Dhruv)
 
-Not accepted yet. Each receiver runs section 8 and signs at the bottom.
+Implementation accepted for testing; formal receiver sign-off is still to be recorded at the bottom. The three-laptop run is complete; the WSL2 TSan result includes a documented suppressed cross-process race.
 
 ## In short
 
-The core of the library is finished and tested **on one machine**: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. The TCP transport now exists (`src/transport_tcp.cpp`, by Vandan, reviewed and fixed: see `REVIEW-transport.md`); it has not been run across machines yet. Your parts:
+The core of the library is finished and tested locally and across the three-laptop TCP session: public OpenSHMEM-style API, symmetric heap, put/get/atomics, barrier, `wait_until`, remote procedures, coherent reads, error handling, and a loopback fabric that runs several PEs as threads. The TCP transport exists (`src/transport_tcp.cpp`, by Vandan, reviewed and fixed: see `REVIEW-transport.md`) and has been exercised across machines. Remaining receiver work is formal sign-off and citation/documentation cleanup:
 - **Vandan (Mac):** write the TCP backend against `work/src/transport.h` (section 3). Step-by-step instructions: `TASKS-transport.md`.
 - **Dhruv (Windows):** first make sure this code builds and passes on WSL2 (section 8), then write the harness, baselines and tests against the public headers and the loopback fabric. Step-by-step instructions: `TASKS-eval.md`.
 - **Both:** read `../HANDOFF.md` first for the project overview. The contract headers are **draft v2** and not frozen. Read the 2026-12-01 entries in `CHANGELOG-contract.md` and say yes or what must change.
@@ -24,7 +24,7 @@ The core of the library is finished and tested **on one machine**: public OpenSH
 | N8 | Core tests | Done: 44 loopback tests (plus 6 TCP tests, see below) |
 | N9 | This document | Done |
 | N11 | Config-table app (`work/apps/config_table.cpp`): operator updates a table, services read it three ways (validated cache, seqlock, RPC), every read self-checked | Done, runs on loopback; `--real` mode untested until a transport exists |
-| N12 to N14 | Report sections, demo lead, poster | Not started |
+| N12 to N14 | Report sections, demo lead, poster | Evaluation sections drafted; full report merge, poster, and demo rehearsal remain |
 
 **Code map**
 
@@ -185,7 +185,7 @@ D5 (OpenSHMEM-compatible API), D6 (environment configuration, partly: parsing is
 - [ ] Clean clone of branch `mini2-handoff`, then the build commands in section 2 succeed with no warnings (macOS or WSL2).
 - [ ] `./build/pgasnet_tests` prints `60 tests, 0 failed checks`.
 - [ ] Run it 20 times in a loop: no failures (`for i in $(seq 20); do ./build/pgasnet_tests || break; done`).
-- [ ] The same under `-DPGASNET_SANITIZE=thread` and `address` (on WSL2, TSan is the real check for data races).
+- [x] The same under `-DPGASNET_SANITIZE=thread` and `address` on WSL2; unsuppressed TSan reports one cross-process race, and the suppressed run passes 60/60. See `HANDOFF-eval.md`.
 - [ ] Read `src/transport.h` and `include/shmem.h`; write down anything unclear or wrong.
 - [ ] **Dhruv only:** the tests pass on WSL2 with g++ 13 or clang 16+. Note any compiler flag or warning problems here.
 - [ ] **Vandan only:** a 20-line program of yours, written against `transport.h`, compiles and can call into `OpHandler` (start from `tests/test_contract.cpp`).

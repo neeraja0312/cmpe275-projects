@@ -5,7 +5,7 @@
 **Switch:** D-Link DGS-1005G (unmanaged Gigabit)  
 **PEs:** 3 — rank 0 Neeraja (192.168.50.11), rank 1 Vandan (192.168.50.12), rank 2 Dhruv (192.168.50.13)  
 **Launcher flags (demos):** `--timeout-ms 0`, `config_table --reads 10000` (aligned run)  
-**Benchmark CSVs:** `work/data/cross-e{1,2,3,4,5,10}.csv` (see `c1248e5`; E3/E4/E5 used `--max-ops 200`)
+**Benchmark CSVs:** `work/data/cross-e{1,2,3,4,5,10}.csv` (committed on `mini2-handoff`; E3/E4/E5 used `--max-ops 200`)
 
 ---
 
@@ -71,7 +71,7 @@ pgasnet: shmem_getmem failed: peer unreachable
 zsh: abort
 ```
 
-*Later coordinated run produced valid `work/data/cross-e1.csv` (see git `c1248e5`).*
+*Later coordinated run produced valid `work/data/cross-e1.csv`; the earlier rank-0-only attempt is superseded.*
 
 ### Misc
 
@@ -167,7 +167,7 @@ pe=2 netcheck death — (no trailing output captured in saved log; rank 2 exits 
 
 ## Cross-host benchmarks (CSV — authoritative for plots)
 
-Files on `mini2-handoff` @ `c1248e5`:
+Files on the current `mini2-handoff` branch:
 
 | File | Experiment |
 |------|------------|
@@ -216,8 +216,8 @@ rank 0 reporting `total_ok=1`. This is the authoritative cross-host E9 result.
 | config_table (10k, 3 modes) | **No** — final cached-mode run also passes; evidence saved |
 | workclaim / truncate / bulk | **No** |
 | netcheck death (full rank 2 log) | **Optional** — only if you want rank 2’s line on paper; survivors already `death: ok` |
-| bench_pgas cross-host CSVs | **No** — use `c1248e5` files |
+| bench_pgas cross-host CSVs | **No** — use the committed cross-host CSVs |
 | Failed rank-0-only e1 attempts | **No** — ignore |
 | Vandan cached `--reads 100000` | **No** — extra run; don’t mix into 10k tables |
-| Co-located `work/scripts/run_bench.sh` | **Optional** — for report comparison (not done yet) |
+| Co-located `work/scripts/run_bench.sh` | **No** — committed results are already available |
 | Photos / machine notes | **Yes if missing** — poster/setup section |

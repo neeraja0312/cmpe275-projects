@@ -85,7 +85,7 @@ You make sure everything **runs on your machine (WSL2 on Windows)**, then you bu
 
 - [ ] Core builds and passes 60/60 on WSL2 with g++ 13+, and under ThreadSanitizer and AddressSanitizer; results reported to Neeraja.
 - [ ] Network between the three laptops checked (`nc`, `iperf3`).
-- [ ] Harness, baselines, rules table, litmus and veracity tests, scripts, work-claim app written and committed.
+- [x] Harness, baselines, rules table, litmus and veracity tests, scripts, work-claim app written and committed; exact rules-table citations remain to be verified.
 - [ ] `run_tests.sh` and `run_bench.sh` run end to end with one command on loopback.
 - [ ] `HANDOFF-eval.md` written and another person has run its checklist.
 - [ ] Hours logged in `handoff/CONTRIBUTIONS.md`.

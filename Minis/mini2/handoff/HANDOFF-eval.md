@@ -1,10 +1,10 @@
 # Handoff: evaluation (Dhruv to Neeraja and Vandan)
 
 Current state: evaluation work and the three-laptop evidence are complete as of
-Dec 8, 2026. Remaining acceptance work is documentation: finish the rules table,
-claims/OCE records, contribution log, and explicitly record the known WSL2 TSan
-exception. The raw evidence is authoritative; do not replace it with hand-edited
-summary numbers.
+Dec 8, 2026. Remaining acceptance work is documentation: verify the rules-table
+section/page citations, finish claims/OCE records and the contribution log, and
+explicitly record the known WSL2 TSan exception. The raw evidence is authoritative;
+do not replace it with hand-edited summary numbers.
 
 ## 1. What is done and what is not
 

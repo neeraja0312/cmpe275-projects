@@ -59,7 +59,7 @@ The implementation and router-session work are complete. Remaining work is submi
 
 1. Push the latest commit and verify all team members have the same `git log -1`.
 2. Complete `RULES-TABLE.md`, `CONTRIBUTIONS.md`, the claims ledger, OCE entries, citations, and AI-use disclosure.
-3. Refresh the individual handoffs so they no longer describe the network, E9, baseline, or rules-table work as pending.
+3. Refresh the individual handoffs so they distinguish completed work from remaining citation, sign-off, and packaging tasks.
 4. Decide how to present the known WSL2 TSan 59/60 result: investigate if time permits; otherwise document the exact race and the cross-process ordering limitation as unresolved.
 5. Run the final packaging checks from `INSTALL.md`; exclude build directories and third-party libraries.
 
@@ -134,7 +134,7 @@ Status on Dec 8, 2026: the core, TCP transport, evaluation kit, three-laptop cor
 - [x] TCP transport and failure detection (Vandan), tested on one machine
 - [x] TCP transport run across the three laptops
 - [x] Benchmark harness, baselines, litmus and veracity tests, scripts (Dhruv), checked on macOS
-- [ ] Rules table (WSL2 results and the three-device run are recorded; rules table document still needs completion)
+- [x] Rules table written; exact specification section/page citations still need verification
 - [x] Work-claim app (Dhruv)
 - [x] Rate-limiter app (Vandan), including cross-host E9 run
 - [x] First end-to-end run over TCP on one machine

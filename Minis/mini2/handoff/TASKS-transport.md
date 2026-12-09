@@ -73,9 +73,9 @@ The core library is finished but can only run PEs inside one process. You write 
 
 ## Done means
 
-- [ ] The core tests and `tests/test_tcp.cpp` pass over TCP (and under `-DPGASNET_SANITIZE=address`; run the `thread` build on WSL2/Linux).
-- [ ] `config_table --real` and `ratelimit --real` run as separate processes on one machine and exit 0.
-- [ ] Killing a peer gives errors, not hangs, within the deadline.
+- [x] The core tests and `tests/test_tcp.cpp` pass over TCP; release and ASan/UBSan pass, and WSL2 TSan is documented in `HANDOFF-eval.md`.
+- [x] `config_table --real` and `ratelimit --real` run as separate processes and exit 0, including the three-host session.
+- [x] Killing a peer gives errors, not hangs, within the deadline.
 - [ ] `HANDOFF-transport.md` written (what is done, how to build and test, design decisions with reasons, known limits) and another person has run its checklist.
 - [ ] Hours logged in `handoff/CONTRIBUTIONS.md`.
 

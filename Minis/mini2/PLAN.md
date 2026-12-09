@@ -21,7 +21,7 @@
 - **Cross-host correctness:** the three-laptop session passed `config_table`, `workclaim`, `netcheck truncate`, `netcheck bulk`, and the survivor/death check. The final cached `config_table` run is recorded in `work/data/final-cross-config-table-cached-2026-12-08.txt`.
 - **Cross-host measurements:** E1, E2, E3, E4, E5, and E10 CSVs are committed. The central-server E5 comparison is in `work/data/cross-e5-server.csv`; E9 rate limiting is in `work/data/e9-ratelimit-cross-host-2026-12-07.txt`; pairwise `iperf3` results are in `work/data/iperf3-cross-host-2026-12-07.txt`.
 - **Co-located measurements:** the full `run_bench.sh` output and CSVs are committed under `work/data/Neerajas-MacBook-Air.local-20261207-2316/`.
-- **Submission mechanics:** a fresh-clone `INSTALL.md` smoke test passed. `INSTALL.md`, the rules table, contribution/claims records, final handoff cleanup, report, poster, and Canvas packaging still need completion or final verification. gRPC, SOS, E6/E7/E11/E12/E13 are optional/stretch unless the greensheet explicitly requires them.
+- **Submission mechanics:** a fresh-clone `INSTALL.md` smoke test passed and the rules table is written. Contribution/claims/OCE records, citation verification, final handoff cleanup, report, poster, and Canvas packaging still need completion or final verification. gRPC, SOS, E6/E7/E11/E12/E13 are optional/stretch unless the greensheet explicitly requires them.
 
 ---
 
@@ -485,13 +485,13 @@ Roles can still be swapped at meeting #1. If so, swap whole rows and re-check §
 | N1 to N9 (core, loopback, tests, handoff) | Done and pushed. 44 loopback tests plus 6 TCP tests and Dhruv's 10. Contract is v2, freeze pending. |
 | D12 (coherent reads, extra) | Done, tested. E12 (its measurement) not run. |
 | N11 (config-table app) | Done on loopback and over the three-laptop TCP transport; cached, seqlock and RPC modes passed. |
-| N12 to N14 (report sections, demo lead, poster) | Not started. |
+| N12 to N14 (report sections, demo lead, poster) | Evaluation report sections and figures drafted; full report merge, poster, and demo rehearsal remain. |
 | M1 to M5 (wire format, connections, operations, start-up, failure detection) | Done (Dec 7), reviewed and fixed, works across processes and across the three laptops. |
 | M6 (transport tests) | Covered by `tests/test_tcp.cpp` (6 tests). Vandan's own tests: none yet. |
 | M7 to M10 (trace marks, rate-limiter app, failure demo, handoff) | Rate limiter, failure demo and handoff are complete; trace/optional ablation work is not required for MVP. |
 | W2 (gRPC) | Not started (optional). |
 | W3, W4, W5, W6, W7 (harness, baselines, litmus and veracity tests, work-claim app, scripts) | Done (Dec 7, Dhruv); co-located and cross-host result sets are recorded and labelled. |
-| W1, W10 (WSL2 results, rules table) | WSL2 release/ASan/UBSan/TSan results reported in `HANDOFF-eval.md`; rules table still not written. |
+| W1, W10 (WSL2 results, rules table) | WSL2 release/ASan/UBSan/TSan results reported in `HANDOFF-eval.md`; `RULES-TABLE.md` written, exact PDF section citations pending. |
 | H1 (core handoff) | Written. Acceptance by both teammates pending. |
 | Router sessions A and B | Completed; results and final cached-mode evidence are in `handoff/ROUTER-SESSION-RESULTS.md`. |
 
@@ -801,7 +801,7 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 | **Sun Dec 6** | Report sections, OCE entries, poster final, package the zip. | Report sections (**M9**). Check `INSTALL.md` on a clean machine. | Plots, results, claims ledger, merge OCE entries (**W8**). Contribution appendix. | **G5:** read through by all. Refactor pass 3 (final cleanup, `nm`/warnings check, LoC and sizes). Every Basis line and OCE entry checked against a source. |
 | **Mon Dec 7** | **Upload to Canvas before class.** Demo (**N13**). | Demo support. | Demo support. | Submitted |
 
-**Progress note (Dec 8, 2026):** the core, TCP transport, evaluation kit, three-laptop correctness session, cross-host/co-located result sets, E9, central-server E5, and pairwise network baseline are complete. Remaining work is the rules table, claims/OCE/citation/contribution/AI-use documentation, final handoff cleanup, packaging, and the report/poster.
+**Progress note (Dec 8, 2026):** the core, TCP transport, evaluation kit, three-laptop correctness session, cross-host/co-located result sets, E9, central-server E5, pairwise network baseline, and rules table are complete. Remaining work is claims/OCE/citation/contribution/AI-use documentation, final handoff cleanup, packaging, and the report/poster.
 
 **If a gate slips:** cut **[S]** and stretch items first (§6.2, §16). Do not move Session B. If core handoff H1 slips, the Mac teammate and the Windows teammate keep working against the frozen headers and their own fakes. That is the reason the contract freeze exists.
 
@@ -827,7 +827,7 @@ Work is ordered so **each person finishes a part, hands it off, and the next per
 - [ ] Folder name includes the team name. Contains `INSTALL.md`, report PDF, poster, and `work/`.
 - [ ] No libs, jars or build outputs. Only test data.
 - [ ] Report: cover with all members, citations, dependency table, claims ledger, **contribution appendix**, AI-use disclosure.
-- [ ] Fresh-clone build verified from `INSTALL.md` alone, with and without the gRPC option.
+- [x] Fresh-clone build verified from `INSTALL.md` alone for the TCP/default build; optional gRPC build was not run.
 - [ ] `run_tests.sh` passes. Raw CSVs for every plotted number are included.
 - [ ] Every claim is traceable to a citation or measurement, and every design decision has a **Basis** line with specific references (D19).
 - [ ] Every observation has an **OCE** entry with cause, evidence, verdict and reference. Unresolved ones are marked as such (D20).
