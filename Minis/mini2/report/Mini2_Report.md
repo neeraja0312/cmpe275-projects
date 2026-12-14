@@ -4,9 +4,9 @@
 
 **Team members:**
 
-Neeraja Buch  
-Vandan Shah  
-Dhruv Jain
+Neeraja Buch (018178238)\
+Vandan Shah (018521672)\
+Dhruv Jain (019150859)
 
 **Date:** December 2026  
 **Implementation:** C++17, OpenSHMEM-style API, dependency-free TCP transport
