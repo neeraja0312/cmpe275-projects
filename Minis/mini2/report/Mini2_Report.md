@@ -27,16 +27,17 @@ application needs a small value or the data itself at a known peer and can
 accept network round-trip latency. It is not a replacement for an RPC when the
 answer is much smaller than the remote data. In our single cross-host session,
 an 8-byte put or get cost about 0.4-0.5 ms, while a 16 MiB transfer took about
-1.43 s and reached the measured 94 Mbit/s path ceiling. Batching reduced the
-cost of an 8-byte non-blocking put from 468 µs to 30 µs, but did not improve a
-64 KiB put because the link was already saturated. A remote procedure that
-returned an 8-byte sum beat fetching a 16 MiB table by about 850 times.
+1.43 s and reached the measured 94 Mbit/s path ceiling. Pipelining reduced the
+measured cost of an 8-byte non-blocking put from 468 µs to 30 µs. The 64 KiB
+samples contained one put each, so those measurements did not exercise
+multi-put batches. A remote procedure that returned an 8-byte sum beat
+fetching a 16 MiB table by about 850 times.
 
 The work also exposed the cost of ownership and topology. A contended atomic
 owned by the local PE completed in under 0.1 µs, while remote callers took 534
 and 606 µs. The three-host barrier median was 755 µs. In a controlled
-co-located comparison, a central-server visibility path took 23.9 µs versus
-11.4 µs for direct PGAS visibility. The cross-host server run used a WSL2
+co-located comparison, the median E5 visibility estimate was 23.9 µs for the
+central server and 11.4 µs for direct PGAS. The cross-host server run used a WSL2
 reader, so it is not used to form a cross-host ratio. We report one rare,
 unresolved ThreadSanitizer warning rather than calling the implementation
 race-free.
@@ -49,7 +50,7 @@ and what the dependency and adoption costs are [1]. The project therefore had
 four constraints:
 
 1. Build a library with tests, not a UI or a standalone service product.
-2. Use peer-to-peer communication with no single point of failure.
+2. Use peer-to-peer communication without a central coordinator.
 3. Test on at least two real computers using a real network.
 4. Keep the dependency footprint small and justify every design decision.
 
@@ -65,18 +66,18 @@ specification sections in the design discussion below.
 The specification mapping is explicit. Symmetric memory uses collective
 `shmem_malloc`/`calloc`/`free`; only the symmetric heap is remotely accessible,
 so static/global data and unequal allocation sizes are outside the contract
-[2, §§3, 3.1-3.2]. One-sided RMA includes typed put/get, non-blocking put,
+[2, §§3, 3.1, 9.3]. One-sided RMA includes typed put/get, non-blocking put,
 `quiet`, `fence`, bounds checks, and accessibility checks. Blocking put waits
 for target application and acknowledgement, while `fence` orders but does not
-complete [2, §§9.6, 9.9].
+complete [2, §§9.6, 9.11].
 
 The atomic subset includes fetch-add, increment, compare-swap, swap, and typed
-variants on tested aligned integer widths; arbitrary user-defined types are not
-claimed. Synchronization includes dissemination `barrier_all`, `sync_all`,
-waits, timeouts, and dead-peer errors. Barrier completion is stronger than
-`sync_all`, and a failed PE's data is not replicated [2, §§9.1, 9.3, 9.11].
+variants on tested aligned integer widths [2, §§3.2, 9.7]. `barrier_all`
+completes outstanding updates before synchronizing, while `sync_all` only
+synchronizes the PEs. The library also supports waits, timeouts, and dead-peer
+errors [2, §§9.9.1, 9.9.4, 9.10.1].
 RPC, validated/seqlock reads, return-mode errors, and tracing are `pgx_`
-extensions rather than OpenSHMEM standard operations [2], [12].
+extensions outside the OpenSHMEM standard API [2].
 
 ![Peer-to-peer PGAS architecture](figures/fig-architecture.png)
 
@@ -87,13 +88,17 @@ represent ordered peer connections, not a central server.*
 
 ### 3.1 One-sided memory with an explicit symmetric heap
 
-The heap is reserved at the same logical offset on every PE. Operations carry a
-remote PE and an offset, so the wire protocol never sends an uncontrolled host
-pointer. Bounds, PE, alignment, initialization, timeout, and peer-liveness
-checks are performed in the runtime. Only the symmetric heap is remotely
-accessible. Static application data is rejected. This is a deliberate narrower
-contract than a full OpenSHMEM implementation and avoids pretending that a
-normal process pointer is universally meaningful [2, §3, §§3.1-3.2].
+Each PE reserves its own heap. Matching collective allocations give
+corresponding objects the same offset within their respective heaps, even when
+the heaps have different base addresses. Operations identify the target PE and
+heap offset. This gives the runtime a region it can validate without treating
+a caller's virtual address as valid at the target. Only the reserved heap is
+remotely accessible in this implementation [2, §§3, 3.1, 9.3.1].
+
+The allocator also differs from OpenSHMEM 1.5 in two cases. A zero-size
+allocation returns a minimum-size block, and `shmem_free` releases the local
+block before the collective barrier. The specification returns null for a
+zero-size allocation and places the free barrier on entry [2, §9.3.1].
 
 ### 3.2 Ordering and completion
 
@@ -108,7 +113,14 @@ provide completion. `barrier_all` performs completion before dissemination,
 while `sync_all` does not complete remote updates. These choices follow the
 distinction between ordering and completion in [2, §§9.6, 9.9, 9.11]. TCP's
 ordered byte stream and buffering behavior provide the transport mechanism, but
-do not by themselves provide application-level completion [7]-[9].
+do not by themselves provide application-level completion [5]–[7].
+
+The barrier uses the dissemination pattern of Hensgen, Finkel, and Manber [8].
+Each PE signals a partner and waits for another partner in each round. The
+partner distance doubles each round, so arrival information reaches the group
+in ⌈log₂ P⌉ rounds for P peers. This avoids a dedicated coordinator and its
+concentration of traffic. Each round still requires communication, so network
+latency and peer placement affect the total barrier time.
 
 ### 3.3 Failure and peer symmetry
 
@@ -116,7 +128,7 @@ Each PE is both a client and a receiver. Heartbeats and socket failures mark
 only the affected peer as unreachable. Pending operations to that peer fail;
 operations to healthy peers remain usable. A killed PE's data is not replicated
 and is therefore lost. The failure detector is a practical timeout mechanism,
-not a proof of failure, consistent with the failure-detector distinction in [11].
+not a proof of failure, consistent with the failure-detector distinction in [9].
 
 ### 3.4 RPC and coherent reads
 
@@ -126,7 +138,7 @@ entire data set [10].
 The config-table application also has cached, seqlock, and RPC modes. Seqlock
 reads are an extension because OpenSHMEM's base memory model does not by itself
 promise an application-level consistent multiword snapshot. The extension uses
-version validation and is discussed separately from the base RMA rules [12].
+version validation and is discussed separately from the base RMA rules [11].
 
 ### 3.5 Dependency and ownership choices
 
@@ -144,6 +156,15 @@ RPC callbacks run on workers so a callback cannot block the reader that must
 deliver its completion. These choices trade implementation complexity for
 bounded memory use, interoperability checks, and freedom from callback-induced
 deadlock.
+
+The benchmarks support two choices. For updates the reader needs to inspect
+locally, a direct write targets the reader's symmetric heap and removes the
+server polling step. In the co-located E5 test with an 8-byte value, the median
+visibility estimate was 11.4 µs for direct PGAS and 23.9 µs for the
+polling TCP server. For workloads that need a compact result, the library also
+offers owner-side RPC. In the cross-host E10 test, computing the sum of a
+16 MiB table at its owner and returning the result took a median of 1.684 ms,
+compared with 1.428 s to fetch the table and sum it at the caller.
 
 ## 4. Implementation
 
@@ -181,8 +202,8 @@ main usability rule a developer must understand before adopting the library.
 The shipped test suite covers allocation, bounds, alignment, all-pair put/get,
 atomics, barriers, ordering litmus tests, RPC, coherent reads, initialization,
 timeouts, and dead peers. The real TCP suite contains six process-based tests.
-The three applications are `config_table`, `workclaim`, and `netcheck`; the
-rate limiter is the E9 application.
+The example and verification programs include `config_table`, `workclaim`,
+`netcheck`, and the E9 rate limiter.
 
 ## 5. Methodology
 
@@ -209,10 +230,20 @@ the mean time of a batch, so the reported percentiles describe batch means,
 not isolated single-operation tails. The plotting script reports medians, p95,
 p99, standard deviation, and a 95% confidence interval. This presentation
 follows the caution that parallel measurements need their synchronization,
-spread, and summary method stated explicitly [5].
+spread, and summary method stated explicitly [12].
 
 Only one full cross-host router session was available. We therefore report
 within-session uncertainty and do not claim between-session reproducibility.
+
+E5 estimates write-to-read visibility by timing repeated 8-byte exchanges. The
+reader observes a sequence number and sends it back through the same design.
+Each sample divides the elapsed time by the number of exchanges and then by
+two. The resulting half-round-trip estimate includes the return path and
+avoids requiring synchronized clocks across hosts. In the co-located run,
+direct PGAS used two PE processes on one Mac. The server baseline used writer
+and reader threads with separate connections to a local TCP server. Both used
+the same payload size and timing normalization. The comparison measures the
+two implemented paths, including their polling and scheduling behavior.
 
 ### 5.3 Experiments
 
@@ -252,9 +283,9 @@ messages, transfer time grows approximately linearly and reaches the same
 explanation, not a claim that the C++ API itself imposes a universal 1.4 s
 cost. A faster path should move the large-message slope.
 
-### E2: batching helps until the link is full
+### E2: pipelining reduces small-write cost
 
-| Puts between `quiet` | 8 B | 4 KiB | 64 KiB |
+| Configured maximum puts between `quiet` calls | 8 B | 4 KiB | 64 KiB |
 |---:|---:|---:|---:|
 | 1 | 468 µs | 807 µs | 6.1 ms |
 | 16 | 52 µs | 442 µs | 6.1 ms |
@@ -262,13 +293,16 @@ cost. A faster path should move the large-message slope.
 
 ![E2](figures/fig-e2.png)
 
-*Figure 3. E2 batching effect.*
+*Figure 3. E2 timing by configured pipeline depth. The number of puts in a
+sample can be smaller than the configured depth.*
 
-The 8-byte cost falls about 15 times because one completion round trip is shared
-over many puts. The 4 KiB cost falls about two times and approaches the path
-throughput limit. The 64 KiB cost does not fall because the link is already
-busy. This is an optimization with a boundary: pipeline depth improves latency
-amortization, not a saturated physical link.
+The benchmark calls `quiet` at the end of every sample as well as at the
+configured depth. At depth 256, the samples contained 64 puts for 8 B, eight
+puts for 4 KiB, and one put for 64 KiB. For 8 B, the measured cost fell about
+15 times as multiple puts could be in flight before the caller waited. Each
+put still received an acknowledgment. For 4 KiB, the measured cost roughly
+halved. The 64 KiB samples stayed near 6.1 ms, with one operation per sample at
+every depth. This run leaves multi-put batching at 64 KiB unmeasured.
 
 ### E3: remote atomics expose ownership unfairness
 
@@ -296,7 +330,7 @@ isolated causal proof.
 
 ### E5: direct visibility versus a server
 
-| Setting | Median |
+| Setting | Median visibility estimate |
 |---|---:|
 | Co-located PGAS visibility | 11.4 µs |
 | Co-located central-server visibility | 23.9 µs |
@@ -305,8 +339,8 @@ isolated causal proof.
 
 ![E5](figures/fig-e5.png)
 
-*Figure 6. E5 visibility measurements. The starred cross-host server result is
-not ratio-comparable because its reader was the WSL2 laptop.*
+*Figure 6. E5 median half-round-trip visibility estimates. The starred
+cross-host server run used a WSL2 reader on a different path.*
 
 The controlled co-located comparison supports the extra-hop explanation: the
 server path adds a request/poll path, while direct PGAS writes target the
@@ -358,8 +392,9 @@ when the consumer needs a compact answer.
 
 The measurements support the following optimizations, with explicit limits:
 
-- E1/E2: batch small non-blocking operations until the completion round trip is
-  amortized, but stop increasing the batch when the physical link is saturated.
+- E1/E2: pipeline small non-blocking operations to overlap completion waits.
+  Use the observed bandwidth ceiling from E1 to set expectations for large
+  transfers. E2 did not vary the actual batch size at 64 KiB.
 - E3/E9: avoid a single hot atomic owner when fairness matters; shard the
   counter or allocate leases/reservations. This adds coordination and may
   weaken the simplicity of one shared counter.
@@ -385,7 +420,7 @@ documented `race:SendAll` suppression passed 60/60, but the broad suppression
 does not prove that all races are absent. The warning was not reproduced in 14
 further runs of the test. We leave it as an unresolved verification caveat,
 consistent with what a dynamic detector can observe when synchronization crosses
-process boundaries [6].
+process boundaries [13].
 
 Correctness tests cover no-lost-update atomics, byte-exact transfers, barriers,
 token passing, ordering, RPC, coherent reads, and dead-peer behavior. The final
@@ -395,8 +430,10 @@ the writer completed most generations before the readers observed them, so this
 is evidence of snapshot integrity under that schedule, not a stress result for
 concurrent writes.
 
-The cross-host run had three PEs. Co-located TCP tests exercised 2, 3, 4, 6,
-and 8 PEs. We make no cross-machine scaling claim beyond three PEs.
+The cross-host run used three physical machines. Co-located TCP benchmarks
+exercised 2, 3, and 6 PE processes. The in-process loopback sweep exercised
+2, 3, 4, 6, and 8 PEs. These runs establish behavior at the tested sizes and
+leave cross-machine scaling beyond three PEs unmeasured.
 
 ## 8. Footprint, adoption, and optimization
 
@@ -435,11 +472,10 @@ The main optimization decisions were evidence-driven:
 
 We refactored the duplicated PE, zero-length, pointer-range, and buffer checks
 in `Runtime::Put` and `Runtime::Get` into one shared validation helper. The
-same Release compiler, build flags, and local test commands were used before
-and after. The refactor changed no library binary bytes and passed the full
-local test suite. It does not require another cross-host run because it changes
-shared argument validation only; the existing cross-host evidence remains the
-network evidence for the unchanged transport.
+same Release build flags and local test commands were used before and after,
+with Homebrew Clang 23.1.3. Both library file sizes stayed the same and the full
+local test suite passed. The refactor targeted shared argument validation, so
+the before-and-after check focused on local behavior and binary size.
 
 | Snapshot | Commit | Source lines* | Static library | Shared library | Tests |
 |---|---|---:|---:|---:|---|
@@ -473,45 +509,43 @@ scaling claims.
 
 ## 10. When to use the system
 
-| Prefer PGAS when | Prefer RPC when |
-|---|---|
-| the reader needs the remote data itself | the answer is much smaller than the data |
-| a small value must reach one known peer | computation should remain at the owner |
-| several peers read a rarely changing block | fairness matters more than owner locality |
-| a brokerless peer topology is valuable | authentication, replication, or managed discovery is required |
+Use direct PGAS access when the reader needs the data itself and the target
+peer is known. Use owner-side RPC when a procedure can return a compact result
+from a much larger object. Fair allocation, authentication, replication, and
+managed discovery are separate design requirements. For example, E9 reached
+the global cap, but equal access would require an explicit allocation policy.
 
 ## 11. Conclusion
 
-The implementation answers the assignment's practical question with a boundary,
-not a slogan. A dependency-free TCP PGAS layer can provide useful one-sided
-access across hosts, preserve important OpenSHMEM-style ordering and atomic
-rules, and support service applications without a central broker. Its cost is
-the network: small operations pay a round trip, large operations pay the link
-bandwidth, and ownership can make atomics unfair. A remote procedure is often
-the better interface when the computation can stay beside the data. The most
-credible conclusion is therefore a selection rule: use PGAS for direct data
-access and small known-peer updates; use RPC for compact answers and multi-step
-owner-side work.
+The three-host run shows that a TCP PGAS library can support one-sided
+operations with OpenSHMEM-style ordering and atomics without deploying a
+central broker. The measurements show where it fits. Direct writes remove the
+server polling path when the reader needs the value. Batching helps small
+writes, and owner-side RPC saves transfer time when a large object can be
+reduced to a compact answer. The results also expose the costs that remain:
+network round trips, link bandwidth, and uneven access to a hot atomic owner.
 
 ## Appendix A. Reproduction procedure
 
-The implementation and measurements can be reproduced with the following
-commands from the project root. The release build produces both the static and
-shared libraries described in this report:
+Run the following from the repository root. Use CMake 3.20 or newer, Homebrew
+LLVM on macOS, or GCC 13 on Linux/WSL2. Python 3 is used by the benchmark
+summarizer. The test script builds the static and shared libraries.
 
 ```bash
 cd Minis/mini2/work
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
+# macOS: after installing CMake and LLVM with Homebrew
+export CXX="$(brew --prefix llvm)/bin/clang++"
+# On Linux/WSL2, use this line instead: export CXX=g++-13
 bash scripts/run_tests.sh
+bash scripts/run_bench.sh
 ```
 
 The release test procedure runs the 60-test executable, the five CTest targets,
 workclaim, all three config-table modes, and the truncate, bulk, and dead-peer
-network checks. The benchmark procedure uses 30 samples per cross-host point,
-50 samples per co-located point, discards warm-up samples, and reports medians,
-p95, p99, standard deviation, and 95% confidence intervals. The figures in
-this report were generated from those same measurements.
+network checks. The benchmark script runs the co-located suite and writes new
+CSV files and summary statistics under `work/data/`. It defaults to 50 samples
+per point. The separate cross-host runs used 30 samples per point under the
+conditions in Section 5.
 
 ## References
 
@@ -530,32 +564,36 @@ https://docs.open-mpi.org/en/main/man-openshmem/man3/OpenSHMEM.3.html
 community,” in *Proc. 5th Conf. Partitioned Global Address Space Programming
 Models*, 2010, doi: 10.1145/2020373.2020375.
 
-[5] T. Hoefler and R. Belli, “Scientific benchmarking of parallel computing
-systems: Twelve ways to tell the masses when reporting performance results,”
-in *Proc. Int. Conf. High Performance Computing, Networking, Storage and
-Analysis (SC)*, 2015, doi: 10.1145/2807591.2807644.
-
-[6] K. Serebryany and T. Iskhodzhanov, “ThreadSanitizer: Data race detection
-in practice,” in *Proc. Workshop on Binary Instrumentation and Application*,
-2009, doi: 10.1145/1791194.1791203.
-
-[7] J. Nagle, “Congestion control in IP/TCP,” RFC 896, Jan. 1984. [Online].
+[5] J. Nagle, “Congestion control in IP/TCP,” RFC 896, Jan. 1984. [Online].
 Available: https://www.rfc-editor.org/rfc/rfc896
 
-[8] R. Braden, ed., “Requirements for Internet hosts—Communication layers,”
+[6] R. Braden, ed., “Requirements for Internet hosts—Communication layers,”
 RFC 1122, Oct. 1989. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1122
 
-[9] G. Eddy, ed., “The TCP specification,” RFC 9293, Aug. 2022. [Online].
+[7] G. Eddy, ed., “The TCP specification,” RFC 9293, Aug. 2022. [Online].
 Available: https://www.rfc-editor.org/rfc/rfc9293
+
+[8] D. Hensgen, R. Finkel, and U. Manber, “Two algorithms for barrier
+synchronization,” *Int. J. Parallel Program.*, vol. 17, no. 1, pp. 1–17,
+Feb. 1988, doi: 10.1007/BF01379320.
+
+[9] T. D. Chandra and S. Toueg, “Unreliable failure detectors for reliable
+distributed systems,” *J. ACM*, vol. 43, no. 2, pp. 225–267, Mar. 1996,
+doi: 10.1145/226643.226647.
 
 [10] A. D. Birrell and B. J. Nelson, “Implementing remote procedure calls,”
 *ACM Trans. Comput. Syst.*, vol. 2, no. 1, pp. 39–59, Feb. 1984,
 doi: 10.1145/2080.357392.
 
-[11] T. D. Chandra and S. Toueg, “Unreliable failure detectors for reliable
-distributed systems,” *J. ACM*, vol. 43, no. 2, pp. 225–267, Mar. 1996,
-doi: 10.1145/226643.226647.
-
-[12] H.-J. Boehm, “Can seqlocks get along with programming language memory
+[11] H.-J. Boehm, “Can seqlocks get along with programming language memory
 models?,” in *Proc. ACM SIGPLAN Workshop on Memory Systems Performance and
 Correctness (MSPC)*, 2012, doi: 10.1145/2258996.2259014.
+
+[12] T. Hoefler and R. Belli, “Scientific benchmarking of parallel computing
+systems: Twelve ways to tell the masses when reporting performance results,”
+in *Proc. Int. Conf. High Performance Computing, Networking, Storage and
+Analysis (SC)*, 2015, doi: 10.1145/2807591.2807644.
+
+[13] K. Serebryany and T. Iskhodzhanov, “ThreadSanitizer: Data race detection
+in practice,” in *Proc. Workshop on Binary Instrumentation and Application*,
+2009, doi: 10.1145/1791194.1791203.
