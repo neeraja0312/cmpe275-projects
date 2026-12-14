@@ -66,4 +66,4 @@ Automated tests cover the allocator, bounds and alignment checks, put/get for ev
 
 ## Status
 
-The C++ core, loopback test fabric, TCP transport and tests (60, including 6 that run one process per PE over TCP) are implemented. The transport has been run as separate processes on one machine and across the three-device router setup; raw results are in `work/data/` and `handoff/ROUTER-SESSION-RESULTS.md`.
+The C++ core, loopback test fabric, TCP transport and tests (60, including 6 that run one process per PE over TCP) are implemented. The transport has been run as separate processes on one machine and across the three-device router setup. Raw benchmark and verification results are committed under `work/data/`.

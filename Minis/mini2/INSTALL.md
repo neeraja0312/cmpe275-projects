@@ -1,6 +1,6 @@
 # Mini 2 installation and three-device run guide
 
-This guide runs the C++17 `pgasnet` shared-memory library across three devices. It is the reference for setup, build and the launcher. For the ordered checklist of our in-person session (who does what, pass criteria, benchmarks, what to record), follow [handoff/ROUTER-SESSION.md](handoff/ROUTER-SESSION.md), which refers back to the sections here.
+This guide runs the C++17 `pgasnet` shared-memory library across three devices. It is the reference for setup, build, launch, and the three-device demonstration.
 
 ## 1. Get the same branch on every device
 
@@ -10,15 +10,15 @@ If you already have a clone, update it:
 
 ```bash
 git fetch origin
-git checkout mini2-handoff
-git pull --ff-only origin mini2-handoff
+git checkout main
+git pull --ff-only origin main
 git log -1 --oneline        # compare this line on every device
 ```
 
 Or clone it for the first time:
 
 ```bash
-git clone --branch mini2-handoff --single-branch \
+git clone --branch main --single-branch \
   https://github.com/neeraja0312/cmpe275-projects.git
 cd cmpe275-projects/Minis/mini2
 ```

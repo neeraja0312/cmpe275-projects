@@ -555,22 +555,22 @@ handout, 2026.
 [2] OpenSHMEM Consortium, *OpenSHMEM Specification*, Version 1.5, sections 3,
 3.1, 3.2, 9.1.1, 9.1.4, 9.3.1, 9.6.1.1, 9.7, 9.9.1, 9.9.4, 9.10.1,
 9.11.1, and 9.11.2, pp. 3–4, 16, 18, 27, 50, 60, 89, 94, 111, 132, 134.
-[Online]. Available: https://www.openshmem.org/site/sites/default/site_files/OpenSHMEM-1.5.pdf
+[Online]. Available: https://github.com/openshmem-org/specification/releases/tag/v1.5
 
 [3] Open MPI Project, “OpenSHMEM.3 manual page.” [Online]. Available:
 https://docs.open-mpi.org/en/main/man-openshmem/man3/OpenSHMEM.3.html
 
 [4] B. Chapman *et al.*, “Introducing OpenSHMEM: SHMEM for the PGAS
-community,” in *Proc. 5th Conf. Partitioned Global Address Space Programming
+community,” in *Proc. 4th Conf. Partitioned Global Address Space Programming
 Models*, 2010, doi: 10.1145/2020373.2020375.
 
-[5] J. Nagle, “Congestion control in IP/TCP,” RFC 896, Jan. 1984. [Online].
+[5] J. Nagle, “Congestion control in IP/TCP internetworks,” RFC 896, Jan. 1984. [Online].
 Available: https://www.rfc-editor.org/rfc/rfc896
 
 [6] R. Braden, ed., “Requirements for Internet hosts—Communication layers,”
 RFC 1122, Oct. 1989. [Online]. Available: https://www.rfc-editor.org/rfc/rfc1122
 
-[7] G. Eddy, ed., “The TCP specification,” RFC 9293, Aug. 2022. [Online].
+[7] W. Eddy, Ed., “Transmission control protocol (TCP),” RFC 9293, Aug. 2022. [Online].
 Available: https://www.rfc-editor.org/rfc/rfc9293
 
 [8] D. Hensgen, R. Finkel, and U. Manber, “Two algorithms for barrier
